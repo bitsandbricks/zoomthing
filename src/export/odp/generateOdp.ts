@@ -316,7 +316,8 @@ export async function generateOdp(pages: OdpPageInput[], options: GenerateOdpOpt
     ...[...fontFaces.entries()].map(
       ([name, family]) => `<style:font-face style:name="${esc(name)}" svg:font-family="'${esc(family)}'"/>`,
     ),
-    '<style:style style:name="F-none" style:family="graphic"><style:graphic-properties draw:fill="none" draw:stroke="none"/></style:style>',
+    // Zero text insets: importer defaults (0.25cm sides / 0.13cm top) shifted every text box down-right in Google Slides.
+    '<style:style style:name="F-none" style:family="graphic"><style:graphic-properties draw:fill="none" draw:stroke="none" fo:padding-left="0cm" fo:padding-right="0cm" fo:padding-top="0cm" fo:padding-bottom="0cm"/></style:style>',
     '<style:style style:name="CAP" style:family="graphic"><style:graphic-properties draw:fill="solid" draw:fill-color="#111111" draw:stroke="none"/></style:style>',
     ...[...bgStyles.entries()].map(
       ([color, name]) =>

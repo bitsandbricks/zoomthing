@@ -136,7 +136,9 @@ preguntar ante ambigüedades; el usuario eligió para este alcance
   párrafo y cajas de texto ajustadas a la altura del contenido (antes el
   texto largo se desplazaba y desbordaba); y corrección de la escala de
   horneado (salía con el factor invertido y las imágenes Fit se veían
-  pixeladas en Slides).
+  pixeladas en Slides); y cero inset de texto vía `fo:padding-*="0cm"` en el
+  estilo de las cajas (el default del importador desplazaba todo a la
+  derecha/abajo; medido con `pdftotext -bbox`: xMin = 39.7pt = 1.4cm exactos).
 
 ### ODP (spike M0)
 
