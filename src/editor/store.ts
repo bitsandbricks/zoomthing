@@ -1,6 +1,16 @@
 import { create } from 'zustand';
 import { createDeck, createSlide, newId, withTemplate } from '../model/factory';
-import type { Deck, Slide, TemplateId, TextField, Theme, Voice } from '../model/types';
+import type { Asset, Deck, ImageSlot, Slide, TemplateId, TextField, Theme, Voice } from '../model/types';
+
+export interface ImageAssignment {
+  slotIndex: number;
+  asset: Asset;
+  url: string;
+}
+
+export function defaultImageSlot(assetId: string): ImageSlot {
+  return { assetId, fit: 'cover', zoom: 1, focusX: 0.5, focusY: 0.5, filter: 'none' };
+}
 import { getAssetBlob, listDecks } from '../storage/db';
 import { assetUrlsRecord, registerAssetBlob } from '../storage/assetRegistry';
 
@@ -24,6 +34,8 @@ interface EditorState {
   setAnchor: (slideId: string, anchor: Slide['anchor']) => void;
   setSwapped: (slideId: string, swapped: boolean) => void;
   setSectionStyle: (slideId: string, style: Slide['sectionStyle']) => void;
+  updateImageSlot: (slideId: string, index: number, patch: Partial<ImageSlot>) => void;
+  assignImages: (slideId: string, assignments: ImageAssignment[]) => void;
   addSlide: () => void;
   duplicateSlide: (slideId: string) => void;
   deleteSlide: (slideId: string) => void;
@@ -110,6 +122,39 @@ export const useEditorStore = create<EditorState>()((set, get) => {
     setAnchor: (slideId, anchor) => patchSlide(slideId, (s) => ({ ...s, anchor })),
     setSwapped: (slideId, swapped) => patchSlide(slideId, (s) => ({ ...s, swapped })),
     setSectionStyle: (slideId, style) => patchSlide(slideId, (s) => ({ ...s, sectionStyle: style })),
+
+    updateImageSlot: (slideId, index, patch) =>
+      patchSlide(slideId, (s) => {
+        const existing = s.images[index];
+        if (!existing) return s;
+        const images = [...s.images];
+        images[index] = { ...existing, ...patch };
+        return { ...s, images };
+      }),
+
+    assignImages: (slideId, assignments) => {
+      if (!assignments.length) return;
+      const { deck, assetUrls } = get();
+      const slide = deck.slides.find((s) => s.id === slideId);
+      if (!slide) return;
+      const images = [...slide.images];
+      const assets = { ...deck.assets };
+      const urls = { ...assetUrls };
+      for (const a of assignments) {
+        assets[a.asset.id] = a.asset;
+        urls[a.asset.id] = a.url;
+        const existing = images[a.slotIndex];
+        images[a.slotIndex] = existing
+          ? { ...existing, assetId: a.asset.id }
+          : defaultImageSlot(a.asset.id);
+      }
+      commit({
+        ...deck,
+        assets,
+        slides: deck.slides.map((s) => (s.id === slideId ? { ...s, images } : s)),
+      });
+      set({ assetUrls: urls });
+    },
 
     addSlide: () => {
       const { deck, selectedSlideId } = get();

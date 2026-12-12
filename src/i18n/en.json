@@ -23,6 +23,27 @@
     "addBody": "Add text",
     "textOverflow": "Text doesn't fit"
   },
+  "image": {
+    "addImage": "Add image",
+    "replaceImage": "Drop to replace",
+    "replace": "Replace",
+    "zoom": "Zoom",
+    "fit": "Fit",
+    "filter": "Filter",
+    "caption": "Caption",
+    "credit": "Credit",
+    "save": "Save",
+    "cancel": "Cancel",
+    "processing": "Processing…",
+    "unsupported": "That file is not a supported image (JPEG, PNG, WebP or SVG).",
+    "failed": "Could not load that image.",
+    "noImageSlot": "This slide has no image slot.",
+    "filters": {
+      "none": "None",
+      "bw": "Black & white",
+      "duotone": "Duotone"
+    }
+  },
   "themes": {
     "dark": "Dark",
     "light": "Light"

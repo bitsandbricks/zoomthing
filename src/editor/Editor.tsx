@@ -1,11 +1,16 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { TEMPLATE_IDS } from '../model/types';
 import type { TemplateId, Theme, Voice } from '../model/types';
 import { templateDef } from '../design/templates';
 import { ScaledSlide } from '../render/ScaledSlide';
 import { generateSpikeOdp } from '../export/odp/spike';
+import { ingestImage, UnsupportedImageError } from '../images/ingest';
+import { saveAssetBlob } from '../storage/db';
+import { registerAssetBlob } from '../storage/assetRegistry';
 import { useEditorStore } from './store';
+import type { ImageAssignment } from './store';
+import { useFilteredImageUrls } from './useFilteredImageUrls';
 import './Editor.css';
 
 const THEMES: Theme[] = ['dark', 'light'];
@@ -32,6 +37,12 @@ export function Editor() {
   const canRedo = useEditorStore((s) => s.future.length > 0);
   const [dragIndex, setDragIndex] = useState<number | null>(null);
   const [exporting, setExporting] = useState(false);
+  const [busySlots, setBusySlots] = useState<Record<number, boolean>>({});
+  const [imageError, setImageError] = useState<string | null>(null);
+  const [hoverSlot, setHoverSlot] = useState<number | null>(null);
+  const fileInputRef = useRef<HTMLInputElement>(null);
+  const pendingTargetRef = useRef(-1);
+  const filteredUrls = useFilteredImageUrls(deck, assetUrls);
 
   const slide = deck.slides.find((s) => s.id === selectedSlideId) ?? deck.slides[0];
 
@@ -52,6 +63,98 @@ export function Editor() {
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, []);
+
+  useEffect(() => {
+    if (!imageError) return;
+    const timer = setTimeout(() => setImageError(null), 6000);
+    return () => clearTimeout(timer);
+  }, [imageError]);
+
+  const handleFiles = async (targetSlot: number, files: File[]) => {
+    if (!slide) return;
+    const st = useEditorStore.getState;
+    const imageCount = templateDef(slide.template).boxesForSlide(slide).images.length;
+    if (!imageCount) {
+      setImageError(t('image.noImageSlot'));
+      return;
+    }
+    let indices: number[];
+    if (targetSlot >= 0) {
+      indices = Array.from({ length: imageCount - targetSlot }, (_, i) => targetSlot + i);
+    } else {
+      const empty = Array.from({ length: imageCount }, (_, i) => i).filter((i) => !slide.images[i]);
+      const filled = Array.from({ length: imageCount }, (_, i) => i).filter((i) => slide.images[i]);
+      indices = [...empty, ...filled];
+    }
+    indices = indices.slice(0, files.length);
+    if (!indices.length) return;
+
+    setBusySlots((prev) => {
+      const next = { ...prev };
+      for (const i of indices) next[i] = true;
+      return next;
+    });
+
+    const assignments: ImageAssignment[] = [];
+    let unsupported = 0;
+    let failed = 0;
+    try {
+      for (let n = 0; n < indices.length; n++) {
+        try {
+          const ingested = await ingestImage(files[n]!);
+          await saveAssetBlob(ingested.asset.id, ingested.blob).catch(() => undefined);
+          const url = registerAssetBlob(ingested.asset.id, ingested.blob);
+          assignments.push({ slotIndex: indices[n]!, asset: ingested.asset, url });
+        } catch (err) {
+          if (err instanceof UnsupportedImageError) unsupported += 1;
+          else failed += 1;
+        }
+      }
+      if (assignments.length) st().assignImages(slide.id, assignments);
+      if (unsupported) setImageError(t('image.unsupported'));
+      else if (failed) setImageError(t('image.failed'));
+    } finally {
+      setBusySlots((prev) => {
+        const next = { ...prev };
+        for (const i of indices) delete next[i];
+        return next;
+      });
+    }
+  };
+  const handleFilesRef = useRef(handleFiles);
+  handleFilesRef.current = handleFiles;
+
+  // Paste an image anywhere in the editor (but not into text fields / editable text).
+  useEffect(() => {
+    const onPaste = (e: ClipboardEvent) => {
+      const target = e.target as HTMLElement | null;
+      if (target && (target.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName))) return;
+      const files = [...(e.clipboardData?.files ?? [])];
+      if (!files.length) return;
+      e.preventDefault();
+      void handleFilesRef.current(hoverSlot ?? -1, files);
+    };
+    window.addEventListener('paste', onPaste);
+    return () => window.removeEventListener('paste', onPaste);
+  }, [hoverSlot]);
+
+  // Keep the browser from navigating away when files are dropped outside a slide.
+  useEffect(() => {
+    const prevent = (e: DragEvent) => {
+      if (e.dataTransfer?.types.includes('Files')) e.preventDefault();
+    };
+    window.addEventListener('dragover', prevent);
+    window.addEventListener('drop', prevent);
+    return () => {
+      window.removeEventListener('dragover', prevent);
+      window.removeEventListener('drop', prevent);
+    };
+  }, []);
+
+  const openPicker = (targetSlot: number) => {
+    pendingTargetRef.current = targetSlot;
+    fileInputRef.current?.click();
+  };
 
   if (!ready || !slide) {
     return <div className="zt-loading">{t('editor.loading')}</div>;
@@ -200,7 +303,7 @@ export function Editor() {
               data-dragging={dragIndex === i ? 'true' : undefined}
             >
               <div className="zt-thumb-frame">
-                <ScaledSlide deck={deck} slide={s} assetUrls={assetUrls} />
+                <ScaledSlide deck={deck} slide={s} assetUrls={assetUrls} filteredUrls={filteredUrls} />
               </div>
               <button
                 type="button"
@@ -222,11 +325,34 @@ export function Editor() {
             deck={deck}
             slide={slide}
             assetUrls={assetUrls}
+            filteredUrls={filteredUrls}
             editable
+            busySlots={busySlots}
             onTextChange={(field, value) => st().updateSlideText(slide.id, field, value)}
+            onImageSlotChange={(index, patch) => st().updateImageSlot(slide.id, index, patch)}
+            onFilesDropped={(index, files) => void handleFiles(index, files)}
+            onAddImageRequest={(index) => openPicker(index)}
+            onImageHover={setHoverSlot}
           />
+          {imageError && (
+            <div className="zt-image-error" role="alert">
+              {imageError}
+            </div>
+          )}
         </main>
       </div>
+      <input
+        ref={fileInputRef}
+        type="file"
+        accept="image/jpeg,image/png,image/webp,image/svg+xml"
+        multiple
+        hidden
+        onChange={(e) => {
+          const files = [...(e.currentTarget.files ?? [])];
+          e.currentTarget.value = '';
+          if (files.length) void handleFiles(pendingTargetRef.current, files);
+        }}
+      />
     </div>
   );
 }

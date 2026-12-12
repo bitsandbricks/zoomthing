@@ -14,8 +14,8 @@ Este repo implementa ese plan por hitos.
 | --- | --- |
 | **M0** Scaffold, modelo, render escalado, spike ODP | ✅ Implementado (ver nota sobre Google Slides abajo) |
 | **M1** Diez templates, temas, voces, autoajuste | ✅ Implementado + capturas de verificación |
-| M2 Imágenes: carga, zoom/pan, Fit, filtros, epígrafes | Pendiente (`cropRect` y filtros en canvas ya están; falta la interacción/carga) |
-| M3 Edición completa, i18n, deshacer, autoguardado, `.zoom` | Parcial: hay edición en el lugar, i18n `en`, historial y autoguardado en IndexedDB básicos; faltan portapapeles/listas, partir slide y el archivo `.zoom` |
+| **M2** Imágenes: carga, zoom/pan, Fit, filtros, epígrafes | ✅ Implementado (drop/browse/paste, optimización MozJPEG/Oxipng, persistencia en IndexedDB) |
+| M3 Edición completa, i18n, deshacer, autoguardado, `.zoom` | Parcial: hay edición en el lugar, i18n `en`, historial, autoguardado en IndexedDB y controles de imagen; faltan listas al pegar, partir slide y el archivo `.zoom` |
 | M4 Presentación y transición de zoom | Pendiente |
 | M5 PDF | Pendiente |
 | M6 ODP completo | Pendiente (existe el generador del spike de M0) |
@@ -48,6 +48,7 @@ npm run dev        # http://localhost:5173 (o el puerto que elija Vite)
 | `npm test` | Tests unitarios (Vitest): `cropRect`, autoajuste, geometría de templates, modelo/validación |
 | `npm run capture:m1` | Capturas Playwright de cada template × tema × voz en `captures/m1/` (con chequeo de desbordes). Usa el puerto 5174 (`ZOOMTHING_PORT` para cambiarlo) y el Chrome del sistema |
 | `npx playwright test e2e/smoke.spec.ts` | Editor + descarga del ODP de prueba de M0 (`captures/m0-spike.odp`) |
+| `npx playwright test e2e/images.spec.ts` | Carga de imágenes M2: browse/drop/paste, persistencia, filtros, epígrafes y zoom |
 
 La vista de capturas es solo un arnés de test: `/?fixture=templates&theme=dark&voice=syne&slide=titulo`
 renderiza una slide del deck de prueba fijo ocupando la ventana.
@@ -61,7 +62,8 @@ geometría (`src/design/templates.ts`) y el mismo recorte (`src/layout/cropRect.
 src/
   model/       tipos (§4), validación, migraciones, factory
   design/      tokens 1920×1080, temas, voces, templates, @font-face
-  layout/      cropRect, medición/wrap de texto, autoajuste
+  layout/      cropRect, gestos de imagen, medición/wrap de texto, autoajuste
+  images/      ingesta (EXIF/hash) y optimización WASM en worker
   render/      Slide (único renderer), escalado, filtros en canvas
   editor/      UI mínima M0/M1 + store Zustand con historial
   present/     M4 (pendiente)

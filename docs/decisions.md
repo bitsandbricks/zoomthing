@@ -60,6 +60,22 @@ preguntar ante ambigüedades; el usuario eligió para este alcance
   con tope de 100 pasos. El Deshacer global ignora eventos originados dentro
   de un texto editable (manda el undo del navegador mientras se escribe).
 
+### Imágenes (M2)
+
+- Destino al cargar: soltar asigna a la caja destino (varios archivos se
+  reparten en orden desde esa caja); pegar usa la caja bajo el cursor o la
+  primera vacía (o la primera si están todas ocupadas). Reemplazar conserva
+  Fit/zoom/filtro/epígrafe del slot.
+- `assetId` = SHA-256 hex de los bytes ya optimizados (dedupe). SVG sin
+  tamaño intrínseco: atributos → viewBox → 1920×1080. WebP se guarda tal cual.
+- Optimización: MozJPEG q82 en worker solo si pesa al menos 10% menos;
+  Oxipng solo si pesa menos; si el worker falla se reintenta en el hilo
+  principal y, en última instancia, se guarda el archivo original.
+- Zoom/pan: el encuadre se edita como override local y se confirma **una**
+  entrada de historial al salir del modo zoom. La preview filtrada se
+  rasteriza con tope de 4096px por lado (caché de sesión); las exportaciones
+  hornean siempre desde el original a resolución completa.
+
 ### ODP (spike M0)
 
 - El generador comparte geometría, `cropRect`, cortes de línea y filtros con

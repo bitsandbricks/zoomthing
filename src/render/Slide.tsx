@@ -5,29 +5,35 @@ import {
   CANVAS_H,
   CANVAS_W,
   CODE_LINE_HEIGHT,
-  IMAGE_RADIUS,
   LABEL_PX,
   SMALL_LINE_HEIGHT,
   SMALL_TEXT_PX,
   sectionColors,
   themeColors,
 } from '../design/tokens';
-import type { ThemeColors } from '../design/tokens';
 import { MONO_FAMILY, MONO_WEIGHT, VOICES } from '../design/voices';
 import { templateDef } from '../design/templates';
-import type { Box, TextSlotDef } from '../design/templates';
+import type { TextSlotDef } from '../design/templates';
 import { fitCode, fitText, layoutFixedText } from '../layout/autofit';
 import { wrapText } from '../layout/textMeasure';
-import { cropRect } from '../layout/cropRect';
+import type { Framing } from '../layout/imageGesture';
 import type { Deck, ImageSlot, Slide as SlideModel, TextField } from '../model/types';
 import { useFontsReady } from './useFontsReady';
+import { ImageBox } from './ImageBox';
+import { filteredImageKey } from './filteredImage';
 
 export interface SlideProps {
   deck: Deck;
   slide: SlideModel;
   assetUrls?: Record<string, string>;
+  filteredUrls?: Record<string, string>;
   editable?: boolean;
   onTextChange?: (field: TextField, value: string) => void;
+  onImageSlotChange?: (index: number, patch: Partial<ImageSlot>) => void;
+  onFilesDropped?: (slotIndex: number, files: File[]) => void;
+  onAddImageRequest?: (slotIndex: number) => void;
+  onImageHover?: (slotIndex: number | null) => void;
+  busySlots?: Record<number, boolean>;
 }
 
 function EditableText(props: {
@@ -64,116 +70,23 @@ function EditableText(props: {
   );
 }
 
-function ImageBox(props: {
-  box: Box;
-  slot: ImageSlot | null | undefined;
-  assetWidth?: number;
-  assetHeight?: number;
-  url?: string;
-  colors: ThemeColors;
-}) {
-  const { box, slot, assetWidth, assetHeight, url, colors } = props;
-  const shell: CSSProperties = {
-    position: 'absolute',
-    left: box.x,
-    top: box.y,
-    width: box.w,
-    height: box.h,
-    borderRadius: IMAGE_RADIUS,
-    overflow: 'hidden',
-  };
-  if (!slot || !url || !assetWidth || !assetHeight) {
-    return (
-      <div style={{ ...shell, background: colors.bg === '#000000' ? '#1f1f1f' : '#e8e8e8' }} aria-hidden>
-        <div
-          style={{
-            position: 'absolute',
-            inset: 0,
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            color: colors.fg,
-            opacity: 0.35,
-            fontSize: 96,
-            fontFamily: MONO_FAMILY,
-          }}
-        >
-          +
-        </div>
-      </div>
-    );
-  }
-  const crop = cropRect(assetWidth, assetHeight, box.w, box.h, slot.zoom, slot.focusX, slot.focusY, slot.fit);
-  const s = crop.dw / crop.sw;
-  const filterStyle =
-    slot.filter === 'bw'
-      ? 'grayscale(1) contrast(1.03)'
-      : slot.filter === 'duotone'
-        ? 'grayscale(1) contrast(1.05)'
-        : undefined;
-  const captionParts = [slot.caption?.trim(), slot.credit?.trim()].filter(Boolean);
-  return (
-    <div style={shell}>
-      <div
-        style={{
-          position: 'absolute',
-          left: crop.dx,
-          top: crop.dy,
-          width: crop.dw,
-          height: crop.dh,
-          borderRadius: IMAGE_RADIUS,
-          overflow: 'hidden',
-        }}
-      >
-        <img
-          src={url}
-          alt=""
-          draggable={false}
-          style={{
-            position: 'absolute',
-            left: -crop.sx * s,
-            top: -crop.sy * s,
-            width: assetWidth * s,
-            height: assetHeight * s,
-            maxWidth: 'none',
-            filter: filterStyle,
-            userSelect: 'none',
-          }}
-        />
-        {slot.filter === 'duotone' && (
-          <div style={{ position: 'absolute', inset: 0, background: colors.accent, opacity: 0.38, mixBlendMode: 'color' }} />
-        )}
-      </div>
-      {captionParts.length > 0 && (
-        <div
-          style={{
-            position: 'absolute',
-            left: 24,
-            bottom: 24,
-            maxWidth: box.w - 48,
-            background: 'rgba(0,0,0,0.82)',
-            color: '#FFFFFF',
-            fontFamily: MONO_FAMILY,
-            fontWeight: MONO_WEIGHT,
-            fontSize: LABEL_PX,
-            lineHeight: 1.3,
-            padding: '10px 22px',
-            borderRadius: 999,
-            whiteSpace: 'pre-wrap',
-          }}
-        >
-          {captionParts.join(' · ')}
-        </div>
-      )}
-    </div>
-  );
-}
-
 /**
  * The one slide renderer for editor, presentation and print (plan §3):
  * every position comes from design/templates.ts, every image from layout/cropRect.
  */
-export function Slide({ deck, slide, assetUrls = {}, editable = false, onTextChange }: SlideProps) {
+export function Slide({
+  deck,
+  slide,
+  assetUrls = {},
+  filteredUrls = {},
+  editable = false,
+  onTextChange,
+  onImageSlotChange,
+  onFilesDropped,
+  onAddImageRequest,
+  onImageHover,
+  busySlots = {},
+}: SlideProps) {
   const { t } = useTranslation();
   const fontsReady = useFontsReady();
   const voice = VOICES[deck.voice];
@@ -183,7 +96,13 @@ export function Slide({ deck, slide, assetUrls = {}, editable = false, onTextCha
       : themeColors(deck.theme);
   const geom = templateDef(slide.template).boxesForSlide(slide);
 
-  const urlKey = slide.images.map((s) => (s ? (assetUrls[s.assetId] ?? '') : '')).join('|');
+  const urlKey = slide.images
+    .map((s) =>
+      s
+        ? (filteredUrls[filteredImageKey(s.assetId, s.filter, colors.accent)] ?? assetUrls[s.assetId] ?? '')
+        : '',
+    )
+    .join('|');
   const [imagesReady, setImagesReady] = useState(false);
   useEffect(() => {
     let cancelled = false;
@@ -208,6 +127,54 @@ export function Slide({ deck, slide, assetUrls = {}, editable = false, onTextCha
   }, [urlKey]);
 
   const ready = fontsReady && imagesReady;
+
+  // Zoom mode keeps a local framing override and commits it once, when leaving the mode,
+  // so one gesture is one history entry instead of one per wheel tick.
+  const [zoomIndex, setZoomIndex] = useState(-1);
+  const [framingOverride, setFramingOverride] = useState<Framing | null>(null);
+
+  const commitZoom = () => {
+    if (zoomIndex >= 0 && framingOverride) {
+      const current = slide.images[zoomIndex];
+      if (
+        current &&
+        (current.zoom !== framingOverride.zoom ||
+          current.focusX !== framingOverride.focusX ||
+          current.focusY !== framingOverride.focusY)
+      ) {
+        onImageSlotChange?.(zoomIndex, framingOverride);
+      }
+    }
+    setZoomIndex(-1);
+    setFramingOverride(null);
+  };
+
+  const toggleZoom = (index: number, active: boolean) => {
+    if (active) {
+      setZoomIndex(index);
+      setFramingOverride(null);
+    } else {
+      commitZoom();
+    }
+  };
+
+  useEffect(() => {
+    setZoomIndex(-1);
+    setFramingOverride(null);
+  }, [slide.id]);
+
+  useEffect(() => {
+    if (zoomIndex < 0) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape') return;
+      const target = e.target as HTMLElement | null;
+      if (target && (target.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName))) return;
+      commitZoom();
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [zoomIndex, framingOverride, slide.images]);
 
   const fits = useMemo(() => {
     const map = new Map<TextField, { size: number; lines: string[]; overflow: boolean }>();
@@ -433,19 +400,50 @@ export function Slide({ deck, slide, assetUrls = {}, editable = false, onTextCha
         opacity: ready ? 1 : 0,
         fontFamily: voice.textFamily,
       }}
+      onPointerDown={(e) => {
+        if (!editable || zoomIndex < 0) return;
+        const boxEl = (e.target as HTMLElement).closest('[data-image-slot]');
+        if (!boxEl || boxEl.getAttribute('data-image-slot') !== String(zoomIndex)) commitZoom();
+      }}
+      onDragOver={(e) => {
+        if (editable) e.preventDefault();
+      }}
+      onDrop={(e) => {
+        if (!editable || !onFilesDropped) return;
+        if ((e.target as HTMLElement).closest('[data-image-slot]')) return; // handled by the box
+        const files = [...e.dataTransfer.files];
+        if (files.length) {
+          e.preventDefault();
+          onFilesDropped(-1, files);
+        }
+      }}
     >
       {geom.images.map((box, i) => {
         const slot = slide.images[i] ?? null;
         const asset = slot ? deck.assets[slot.assetId] : undefined;
         return (
           <ImageBox
-            key={i}
+            key={`${slide.id}-${i}`}
             box={box}
+            slotIndex={i}
             slot={slot}
             assetWidth={asset?.width}
             assetHeight={asset?.height}
             url={slot ? assetUrls[slot.assetId] : undefined}
+            filteredUrl={
+              slot ? filteredUrls[filteredImageKey(slot.assetId, slot.filter, colors.accent)] : undefined
+            }
             colors={colors}
+            editable={editable}
+            busy={busySlots[i] ?? false}
+            zoomActive={editable && zoomIndex === i}
+            framingOverride={zoomIndex === i ? framingOverride : null}
+            onFramingOverrideChange={setFramingOverride}
+            onZoomToggle={(active) => toggleZoom(i, active)}
+            onSlotChange={(patch) => onImageSlotChange?.(i, patch)}
+            onFilesDropped={editable ? (files) => onFilesDropped?.(i, files) : undefined}
+            onAddRequest={editable ? () => onAddImageRequest?.(i) : undefined}
+            onHoverChange={(hover) => onImageHover?.(hover ? i : null)}
           />
         );
       })}
