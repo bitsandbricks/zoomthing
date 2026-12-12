@@ -39,7 +39,7 @@ test('.zoom round-trip, recent decks, and invalid file handling', async ({ page 
   await page.waitForTimeout(1000); // autosave debounce
 
   const downloadPromise = page.waitForEvent('download');
-  await page.getByRole('button', { name: 'Save .zoom' }).click();
+  await page.getByRole('button', { name: 'Save', exact: true }).click();
   const download = await downloadPromise;
   expect(download.suggestedFilename()).toBe('viaje-a-la-patagonia.zoom');
   await download.saveAs('captures/roundtrip.zoom');
@@ -51,9 +51,9 @@ test('.zoom round-trip, recent decks, and invalid file handling', async ({ page 
   await expect(page.locator('.zt-stage .zt-image-box img')).toBeVisible({ timeout: 20_000 });
 
   // Recent decks: new deck, then reopen the saved one from the list.
-  await page.getByRole('button', { name: 'New deck' }).click();
+  await page.getByRole('button', { name: 'New', exact: true }).click();
   await expect(page.locator('.zt-title-input')).toHaveValue('Untitled deck');
-  await page.getByRole('button', { name: 'Recent decks' }).click();
+  await page.getByRole('button', { name: 'Recent', exact: true }).click();
   await page.locator('.zt-recent-item', { hasText: 'Viaje a la Patagonia' }).click();
   await page.locator('[data-slide-ready="true"]').first().waitFor({ timeout: 20_000 });
   await expect(page.locator('.zt-title-input')).toHaveValue('Viaje a la Patagonia');
@@ -69,7 +69,7 @@ test('.zoom round-trip, recent decks, and invalid file handling', async ({ page 
   await expect(page.locator('.zt-title-input')).toHaveValue('Viaje a la Patagonia');
 
   // Valid .zoom reopens the identical deck.
-  await page.getByRole('button', { name: 'New deck' }).click();
+  await page.getByRole('button', { name: 'New', exact: true }).click();
   await expect(page.locator('.zt-title-input')).toHaveValue('Untitled deck');
   await page.locator('input[type="file"][accept*=".zoom"]').setInputFiles('captures/roundtrip.zoom');
   await page.locator('[data-slide-ready="true"]').first().waitFor({ timeout: 20_000 });
@@ -125,6 +125,26 @@ test('keyboard shortcuts: new slide and duplicate slide', async ({ page }) => {
   await page.keyboard.press('Control+d');
   await expect(page.locator('.zt-thumb')).toHaveCount(3);
   await page.keyboard.press('Escape'); // blur slide text so Ctrl+Z reaches the app history
+  await page.keyboard.press('Control+z');
+  await expect(page.locator('.zt-thumb')).toHaveCount(2);
+});
+
+test('Ctrl+C/Ctrl+V copy and paste slides (no duplicate/undo/redo buttons)', async ({ page }) => {
+  await gotoEditor(page);
+  await expect(page.getByRole('button', { name: /duplicate/i })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Undo', exact: true })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Redo', exact: true })).toHaveCount(0);
+
+  await page.locator('.zt-stage').click({ position: { x: 4, y: 4 } });
+  await page.keyboard.press('Alt+n');
+  await expect(page.locator('.zt-thumb')).toHaveCount(2);
+
+  // Select the second slide via its thumbnail (focus outside text editing), copy + paste it.
+  await page.locator('.zt-thumb').nth(1).click();
+  await page.keyboard.press('Control+c');
+  await page.keyboard.press('Control+v');
+  await expect(page.locator('.zt-thumb')).toHaveCount(3);
+
   await page.keyboard.press('Control+z');
   await expect(page.locator('.zt-thumb')).toHaveCount(2);
 });

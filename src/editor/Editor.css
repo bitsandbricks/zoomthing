@@ -19,11 +19,15 @@
 .zt-topbar {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: 10px;
   padding: 8px 14px;
   border-bottom: 1px solid #2c2c2c;
   flex-wrap: nowrap;
   overflow-x: auto;
+  scrollbar-width: none; /* compact bar: scrollable when needed, but no visible scrollbar */
+}
+.zt-topbar::-webkit-scrollbar {
+  display: none;
 }
 .zt-topbar > * {
   flex: none;
@@ -42,7 +46,7 @@
   font: inherit;
   font-weight: 500;
   padding: 6px 8px;
-  width: 150px;
+  width: 120px;
 }
 .zt-title-input:hover,
 .zt-title-input:focus {

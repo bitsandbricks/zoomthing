@@ -8,7 +8,7 @@ test('editor loads and M0 spike ODP downloads with expected structure', async ({
   await expect(page.locator('[data-slide-ready="true"]').first()).toBeAttached();
 
   const downloadPromise = page.waitForEvent('download');
-  await page.getByRole('button', { name: 'Export test ODP' }).click();
+  await page.getByRole('button', { name: 'ODP test' }).click();
   const download = await downloadPromise;
   expect(download.suggestedFilename()).toBe('zoomthing-m0-spike.odp');
 

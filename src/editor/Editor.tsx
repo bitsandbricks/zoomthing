@@ -1,12 +1,12 @@
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { TEMPLATE_IDS } from '../model/types';
-import type { Deck, TemplateId, Theme, Voice } from '../model/types';
+import type { Deck, Slide, TemplateId, Theme, Voice } from '../model/types';
 import { templateDef } from '../design/templates';
 import { ScaledSlide } from '../render/ScaledSlide';
 import { generateSpikeOdp } from '../export/odp/spike';
 import { ingestImage, UnsupportedImageError } from '../images/ingest';
-import { createSlide } from '../model/factory';
+import { createSlide, newId } from '../model/factory';
 import { migrateDeck } from '../model/migrations';
 import { validateDeck } from '../model/validate';
 import { getAssetBlob as getStoredAssetBlob, listDecks, saveAssetBlob, saveDeck } from '../storage/db';
@@ -40,8 +40,6 @@ export function Editor() {
   const selectedSlideId = useEditorStore((s) => s.selectedSlideId);
   const assetUrls = useEditorStore((s) => s.assetUrls);
   const ready = useEditorStore((s) => s.ready);
-  const canUndo = useEditorStore((s) => s.past.length > 0);
-  const canRedo = useEditorStore((s) => s.future.length > 0);
   const [dragIndex, setDragIndex] = useState<number | null>(null);
   const [exporting, setExporting] = useState(false);
   const [busySlots, setBusySlots] = useState<Record<number, boolean>>({});
@@ -53,6 +51,7 @@ export function Editor() {
   const [recents, setRecents] = useState<StoredDeck[]>([]);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const zoomInputRef = useRef<HTMLInputElement>(null);
+  const slideClipboardRef = useRef<Slide | null>(null);
   const pendingTargetRef = useRef(-1);
   const filteredUrls = useFilteredImageUrls(deck, assetUrls);
 
@@ -195,7 +194,9 @@ export function Editor() {
     fileInputRef.current?.click();
   };
 
-  // Slide shortcuts (outside text editing): Alt+N new slide, Ctrl+D duplicate.
+  // Slide shortcuts: Alt+N new slide, Ctrl+C/V copy/paste slide, Ctrl+D duplicate.
+  // Copy/paste only apply outside text editing (native text copy/paste wins inside);
+  // the others don't produce text, so they also work while slide text is focused.
   useEffect(() => {
     const onShortcuts = (e: KeyboardEvent) => {
       if (e.key === 'F5' || ((e.ctrlKey || e.metaKey) && e.shiftKey && e.key === 'Enter')) {
@@ -203,15 +204,26 @@ export function Editor() {
         setPresenting(true);
         return;
       }
-      // Unlike typing shortcuts, these don't produce text, so they also work while
-      // slide text is focused (only real form fields are excluded).
       const target = e.target as HTMLElement | null;
-      if (target && ['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName)) return;
+      const inForm = target && ['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName);
+      if (inForm) return;
       const st = useEditorStore.getState;
       const key = e.key.toLowerCase();
       if (e.altKey && !e.ctrlKey && !e.metaKey && key === 'n') {
         e.preventDefault();
         st().addSlide();
+      } else if ((e.ctrlKey || e.metaKey) && !e.altKey && (key === 'c' || key === 'v')) {
+        if (target?.isContentEditable) return; // native text clipboard inside slide text
+        if (key === 'c') {
+          const state = st();
+          const source = state.deck.slides.find((s) => s.id === state.selectedSlideId) ?? state.deck.slides[0];
+          if (source) slideClipboardRef.current = structuredClone(source);
+          e.preventDefault();
+        } else if (slideClipboardRef.current) {
+          e.preventDefault();
+          const copy: Slide = { ...structuredClone(slideClipboardRef.current), id: newId() };
+          st().insertSlidesAfter(st().selectedSlideId, [copy]);
+        }
       } else if ((e.ctrlKey || e.metaKey) && !e.altKey && key === 'd') {
         e.preventDefault();
         st().duplicateSlide(st().selectedSlideId);
@@ -417,22 +429,14 @@ export function Editor() {
           {t('editor.present')}
         </button>
         <span className="zt-spacer" />
-        <button type="button" className="zt-btn" title={t('editor.newSlideShortcut')} onClick={() => st().addSlide()}>
-          {t('editor.newSlide')}
-        </button>
         <button
           type="button"
           className="zt-btn"
-          title={t('editor.duplicateSlideShortcut')}
-          onClick={() => st().duplicateSlide(slide.id)}
+          aria-label={t('editor.newSlide')}
+          title={t('editor.newSlideShortcut')}
+          onClick={() => st().addSlide()}
         >
-          {t('editor.duplicateSlide')}
-        </button>
-        <button type="button" className="zt-btn" onClick={() => st().undo()} disabled={!canUndo}>
-          {t('editor.undo')}
-        </button>
-        <button type="button" className="zt-btn" onClick={() => st().redo()} disabled={!canRedo}>
-          {t('editor.redo')}
+          +
         </button>
         <button
           type="button"

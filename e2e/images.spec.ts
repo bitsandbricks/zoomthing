@@ -97,7 +97,7 @@ test('browse: JPEG loads via file input, keeps dimensions, never grows, persists
   await box.hover();
   await page.getByRole('button', { name: 'Caption' }).click();
   await page.locator('.zt-image-captionpanel input').first().fill('Test caption');
-  await page.getByRole('button', { name: 'Save', exact: true }).click();
+  await page.locator('.zt-image-captionpanel button[type="submit"]').click();
   await expect(page.locator('.zt-stage .zt-image-box[data-image-slot="0"]')).toContainText('Test caption');
 
   // Zoom mode: wheel over the image zooms, Esc commits and leaves the mode.

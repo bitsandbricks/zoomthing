@@ -86,8 +86,10 @@ preguntar ante ambigüedades; el usuario eligió para este alcance
   imágenes, pero solo lleva el resto del campo partido; el primero conserva
   todo lo demás.
 - Atajos: `Alt+N` nueva slide y `Ctrl+D` duplicar (funcionan también con foco
-  en el texto de la slide, no en inputs de formulario); Deshacer dentro de un
-  texto editable sigue siendo el del navegador hasta salir del campo.
+  en el texto de la slide, no en inputs de formulario); `Ctrl+C`/`Ctrl+V`
+  copian/pegan la slide fuera de la edición de texto (portapapeles interno);
+  Deshacer dentro de un texto editable sigue siendo el del navegador hasta
+  salir del campo. La barra superior no lleva botones de deshacer/duplicar.
 - `.zoom`: al abrir se valida y migra antes de tocar el estado; un archivo
   inválido muestra error y no pisa el deck actual. Cambiar de deck (nuevo,
   reciente o `.zoom`) primero fuerza el autoguardado del saliente.

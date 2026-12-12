@@ -44,7 +44,7 @@ async function setCaption(page: Page, text: string) {
   await box.hover();
   await page.getByRole('button', { name: 'Caption' }).click();
   await page.locator('.zt-image-captionpanel input').first().fill(text);
-  await page.getByRole('button', { name: 'Save', exact: true }).click();
+  await page.locator('.zt-image-captionpanel button[type="submit"]').click();
   await expect(box).toContainText(text);
 }
 
