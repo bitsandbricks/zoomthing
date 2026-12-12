@@ -1,4 +1,4 @@
-# ZOOMTHING
+# ZOOMthing
 
 Editor y visor local de slide decks (16:9, 1920×1080) para el Taller Alsina:
 templates fijos y opinionados, temas dark/light, tres voces tipográficas e

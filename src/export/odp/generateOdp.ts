@@ -339,7 +339,7 @@ export async function generateOdp(pages: OdpPageInput[]): Promise<Blob> {
   const metaXml =
     `<?xml version="1.0" encoding="UTF-8"?>\n` +
     `<office:document-meta ${NS} ${officeAttrs}><office:meta>` +
-    `<meta:generator xmlns:meta="urn:oasis:names:tc:opendocument:xmlns:meta:1.0">ZOOMTHING</meta:generator>` +
+    `<meta:generator xmlns:meta="urn:oasis:names:tc:opendocument:xmlns:meta:1.0">ZOOMthing</meta:generator>` +
     `<dc:date xmlns:dc="http://purl.org/dc/elements/1.1/">${esc(now)}</dc:date>` +
     `<meta:creation-date xmlns:meta="urn:oasis:names:tc:opendocument:xmlns:meta:1.0">${esc(now)}</meta:creation-date>` +
     `</office:meta></office:document-meta>`;

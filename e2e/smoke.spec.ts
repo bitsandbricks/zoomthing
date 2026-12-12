@@ -4,7 +4,7 @@ import { unzipSync } from 'fflate';
 
 test('editor loads and M0 spike ODP downloads with expected structure', async ({ page }) => {
   await page.goto('/');
-  await expect(page.locator('.zt-brand')).toContainText('ZOOMTHING');
+  await expect(page.locator('.zt-brand')).toContainText('ZOOMthing');
   await expect(page.locator('[data-slide-ready="true"]').first()).toBeAttached();
 
   const downloadPromise = page.waitForEvent('download');

@@ -1,4 +1,4 @@
-# ZOOMTHING — Plan de desarrollo
+# ZOOMthing — Plan de desarrollo
 
 
 ## 1. Instrucciones 
@@ -10,7 +10,7 @@
 
 ## 2. Producto y alcance
 
-ZOOMTHING es un editor y visor de slide decks para las clases y presentaciones del Taller Alsina. Es minimalista y *opinionated*: por default produce slides llamativas, minimalistas y bold. La función central son las imágenes con recorte automático y zoom y pan no destructivos.
+ZOOMthing es un editor y visor de slide decks para las clases y presentaciones del Taller Alsina. Es minimalista y *opinionated*: por default produce slides llamativas, minimalistas y bold. La función central son las imágenes con recorte automático y zoom y pan no destructivos.
 
 **En la v1:** templates fijos, temas dark y light, tres voces tipográficas, imágenes con zoom, modo presentación, guardado local y exportación a PDF y ODP (para Google Slides). Interfaz en inglés, preparada para sumar otros idiomas.
 
