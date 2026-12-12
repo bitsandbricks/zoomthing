@@ -281,7 +281,9 @@ export async function generateOdp(pages: OdpPageInput[]): Promise<Blob> {
     `svg:x="${cm(box.x)}" svg:y="${cm(box.y)}" svg:width="${cm(box.w)}" svg:height="${cm(box.h)}"`;
   const serializeShape = (shape: Shape): string => {
     if (shape.type === 'rect') {
-      return `<draw:frame draw:style-name="${bgStyleName(shape.color)}" ${frameAttrs(shape.box)}><draw:rect/></draw:frame>`;
+      // Shape elements carry their own geometry/style in ODF; wrapping <draw:rect/>
+      // in a <draw:frame> (as for images/text) made importers drop the background.
+      return `<draw:rect draw:style-name="${bgStyleName(shape.color)}" ${frameAttrs(shape.box)}/>`;
     }
     if (shape.type === 'image') {
       return `<draw:frame draw:style-name="F-none" ${frameAttrs(shape.box)}><draw:image xlink:type="simple" xlink:href="${esc(shape.href)}"/></draw:frame>`;

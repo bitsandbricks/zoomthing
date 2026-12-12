@@ -34,5 +34,9 @@ test('editor loads and M0 spike ODP downloads with expected structure', async ({
   expect(content).toContain(`fo:font-family="'Instrument Serif'"`);
   expect(content).toContain(`fo:font-family="'Space Grotesk'"`);
   expect(content).toContain('fo:font-weight="800"'); // Syne ExtraBold must not degrade silently
+  // Regression (dark slides imported white): the page background is a direct
+  // <draw:rect> shape, not a rect wrapped in <draw:frame>.
+  expect(content).toContain('<draw:rect draw:style-name="BG');
+  expect(content).not.toContain('<draw:frame draw:style-name="BG');
   expect(names.some((n) => n.startsWith('Pictures/'))).toBe(true);
 });

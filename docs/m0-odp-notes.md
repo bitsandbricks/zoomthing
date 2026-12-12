@@ -25,6 +25,12 @@ Página 28 × 15,75 cm; 1 px = 28/1920 cm; fuente en pt = px × 0,4134 (§12).
   LibreOffice re-exporta el spike conservando familias, pesos (Syne 800) y
   tamaños, y `e2e/smoke.spec.ts` aserta la estructura. Falta re-confirmar en
   Google Slides.
+- **Fix de fondo (2026-12-12):** con las fuentes corregidas, las slides dark
+  importaron con fondo blanco: el rectángulo de fondo se emitía como
+  `<draw:frame><draw:rect/></draw:frame>`, pero en ODF las formas llevan su
+  propia geometría (`<draw:rect draw:style-name="…" svg:x="…"/>` directo) y
+  los importadores descartaban la envuelta. Corregido en el generador;
+  verificado renderizando con LibreOffice (esquinas negras en págs. dark).
 
 ## Pendiente (postergado por decisión del usuario, 2026-12-12)
 
