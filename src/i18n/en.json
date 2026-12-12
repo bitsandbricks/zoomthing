@@ -17,7 +17,7 @@
     "undo": "Undo",
     "redo": "Redo",
     "newDeck": "New",
-    "exportTestOdp": "ODP test",
+    "exportOdp": "ODP",
     "addText": "Add text",
     "addTitle": "Add a title",
     "addBody": "Add text",
@@ -38,6 +38,10 @@
   "present": {
     "exit": "Exit presentation",
     "exitHint": "Esc to exit"
+  },
+  "odp": {
+    "failed": "Could not generate the ODP file.",
+    "reduced": "Exported at reduced image resolution to fit the Google Slides size limit."
   },
   "zoom": {
     "invalidFile": "That file is not a valid .zoom deck.",

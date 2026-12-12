@@ -2,11 +2,12 @@
 
 ## Qué genera el spike
 
-`generateSpikeOdp()` (`src/export/odp/spike.ts`) produce un `.odp` con una
-slide por voz (Syne, Instrument Serif, Space Grotesk), cada una con una imagen
-horneada (recorte cover + esquinas redondeadas sobre el fondo) y texto en caja
-editable. Se descarga desde el editor con **Export test ODP**, y el test
-`e2e/smoke.spec.ts` lo deja en `captures/m0-spike.odp`.
+Históricamente, `generateSpikeOdp()` producía un `.odp` con una slide por voz
+(Syne, Instrument Serif, Space Grotesk), cada una con una imagen horneada
+(recorte cover + esquinas redondeadas sobre el fondo) y texto en caja editable,
+descargado con el botón **Export test ODP**. En M6 ese botón pasó a exportar el
+deck actual completo (el generador compartido `generateOdp()` quedó como base;
+el archivo del spike fue eliminado).
 
 Estructura del paquete: `mimetype` primero y sin comprimir,
 `content.xml`, `styles.xml`, `meta.xml`, `META-INF/manifest.xml`, `Pictures/`.
@@ -31,6 +32,13 @@ Página 28 × 15,75 cm; 1 px = 28/1920 cm; fuente en pt = px × 0,4134 (§12).
   propia geometría (`<draw:rect draw:style-name="…" svg:x="…"/>` directo) y
   los importadores descartaban la envuelta. Corregido en el generador;
   verificado renderizando con LibreOffice (esquinas negras en págs. dark).
+- **ODF Validator (M6):** el validador oficial (`org.odftoolkit:odfvalidator`)
+  encontró que `<style:page-layout>` y `<style:master-page>` no pertenecen a
+  `<office:styles>` de `styles.xml`: el primero va en
+  `<office:automatic-styles>` y el segundo en `<office:master-styles>`.
+  Corregido; el validador ahora pasa sin errores sobre los archivos generados.
+- El botón de la UI ahora exporta **el deck actual** (el spike quedó como
+  código histórico del generador, sin botón propio).
 
 ## Pendiente (postergado por decisión del usuario, 2026-12-12)
 

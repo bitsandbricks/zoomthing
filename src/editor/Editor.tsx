@@ -10,7 +10,7 @@ import { Slide as SlideView } from '../render/Slide';
 import { ensureFontsLoaded } from '../render/useFontsReady';
 import { themeColors } from '../design/tokens';
 import { bakeImage } from '../export/odp/bakeImage';
-import { generateSpikeOdp } from '../export/odp/spike';
+import { exportDeckToOdp } from '../export/odp/exportDeck';
 import { ingestImage, UnsupportedImageError } from '../images/ingest';
 import { createSlide, newId } from '../model/factory';
 import { migrateDeck } from '../model/migrations';
@@ -30,14 +30,15 @@ const THEMES: Theme[] = ['dark', 'light'];
 const VOICES: Voice[] = ['syne', 'instrument', 'grotesk'];
 const ANCHORS = ['top', 'middle', 'bottom'] as const;
 
-async function downloadSpikeOdp(): Promise<void> {
-  const blob = await generateSpikeOdp();
+async function downloadDeckOdp(deck: Deck, assetUrls: Record<string, string>): Promise<boolean> {
+  const { blob, reduced } = await exportDeckToOdp(deck, assetUrls);
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
   a.href = url;
-  a.download = 'zoomthing-m0-spike.odp';
+  a.download = zoomFileName(deck.title).replace(/\.zoom$/, '.odp');
   a.click();
   setTimeout(() => URL.revokeObjectURL(url), 4000);
+  return reduced;
 }
 
 export function Editor() {
@@ -549,10 +550,15 @@ export function Editor() {
           disabled={exporting}
           onClick={() => {
             setExporting(true);
-            void downloadSpikeOdp().finally(() => setExporting(false));
+            void downloadDeckOdp(deck, assetUrls)
+              .then((reduced) => {
+                if (reduced) setImageError(t('odp.reduced'));
+              })
+              .catch(() => setImageError(t('odp.failed')))
+              .finally(() => setExporting(false));
           }}
         >
-          {t('editor.exportTestOdp')}
+          {t('editor.exportOdp')}
         </button>
       </header>
 

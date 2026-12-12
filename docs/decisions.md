@@ -117,6 +117,18 @@ preguntar ante ambigüedades; el usuario eligió para este alcance
 - Antes de `window.print()` se esperan fuentes y el `decode()` de las
   imágenes fuente y horneadas; la vista se desmonta en `afterprint`.
 
+### ODP completo (M6)
+
+- El botón ODP exporta el deck actual. Las imágenes se hornean a ≤1.5× la
+  caja (PNG si el asset original es PNG/SVG o el slot está en Fit; JPEG en
+  el resto); si el resultado supera los 100 MB de Google Slides se baja la
+  resolución (1×, 0.75×, 0.5×) y se avisa.
+- Los epígrafes se exportan como cajas de texto editables con relleno oscuro
+  (CAP), no horneados en la imagen.
+- `styles.xml` sigue el esquema ODF: `page-layout` en
+  `<office:automatic-styles>` y `master-page` en `<office:master-styles>`
+  (verificado con el ODF Validator oficial, sin errores).
+
 ### ODP (spike M0)
 
 - El generador comparte geometría, `cropRect`, cortes de línea y filtros con

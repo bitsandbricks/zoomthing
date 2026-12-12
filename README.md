@@ -18,7 +18,7 @@ Este repo implementa ese plan por hitos.
 | **M3** Edición completa, i18n, deshacer, autoguardado, `.zoom` | ✅ Implementado (round-trip `.zoom` verificado, recientes, listas al pegar, partir slide, atajos) |
 | **M4** Presentación y transición de zoom | ✅ Implementado (pantalla completa, teclado, zoom en vivo descartable, transición 600ms) |
 | **M5** PDF | ✅ Implementado (página 1920×1080 por slide, texto seleccionable, imágenes horneadas 2×/MozJPEG q85) |
-| M6 ODP completo | Pendiente (existe el generador del spike de M0) |
+| **M6** ODP completo | ✅ Implementado (export del deck actual, epígrafes editables, pasa el ODF Validator; confirmación visual en Google Slides pendiente) |
 
 ### Nota M0 / Google Slides
 
@@ -52,6 +52,7 @@ npm run dev        # http://localhost:5173 (o el puerto que elija Vite)
 | `npx playwright test e2e/editing.spec.ts` | Edición M3: round-trip `.zoom`, recientes, paste de listas, partir slide, atajos |
 | `npx playwright test e2e/presentation.spec.ts` | Presentación M4: teclado-only, transición de zoom, zoom en vivo no persistido, F5/Esc |
 | `npx playwright test e2e/pdf.spec.ts` | PDF M5: vista de impresión, páginas 16:9, texto seleccionable, imágenes horneadas |
+| `npx playwright test e2e/odp.spec.ts` | ODP M6: export del deck actual (texto, imagen+epígrafe, Fit, código con tabs) |
 
 La vista de capturas es solo un arnés de test: `/?fixture=templates&theme=dark&voice=syne&slide=titulo`
 renderiza una slide del deck de prueba fijo ocupando la ventana.

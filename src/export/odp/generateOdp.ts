@@ -8,6 +8,7 @@ import { MONO_FAMILY, MONO_WEIGHT, VOICES } from '../../design/voices';
 import type { VoiceDef } from '../../design/voices';
 import { fitCode, fitText, layoutFixedText } from '../../layout/autofit';
 import type { FitResult } from '../../layout/autofit';
+import { maxLineWidth } from '../../layout/textMeasure';
 import type { Slide, Theme, Voice } from '../../model/types';
 import { ensureFontsLoaded } from '../../render/useFontsReady';
 import { bakeImage } from './bakeImage';
@@ -18,6 +19,13 @@ export interface OdpPageInput {
   slide: Slide;
   /** Source images by assetId (natural size drives cropRect). */
   images: ReadonlyMap<string, HTMLImageElement>;
+  /** Original asset MIME types (PNG/SVG originals bake to PNG even in cover). */
+  assetMimes?: ReadonlyMap<string, string>;
+}
+
+export interface GenerateOdpOptions {
+  /** Max upscale of baked pictures over their box size (plan §12: at most 1.5x). */
+  maxImageScale?: number;
 }
 
 const MIME = 'application/vnd.oasis.opendocument.presentation';
@@ -35,7 +43,7 @@ interface Para {
 type Shape =
   | { type: 'rect'; box: Box; color: string }
   | { type: 'image'; box: Box; href: string }
-  | { type: 'text'; box: Box; paras: Para[] };
+  | { type: 'text'; box: Box; paras: Para[]; captionFill?: boolean };
 
 function esc(s: string): string {
   return s
@@ -127,7 +135,7 @@ function paraFor(slot: TextSlotDef, fit: FitResult, voice: VoiceDef, color: stri
 
 const TEXT_WIDEN = 1.01; // small width margin so Google Slides does not re-wrap (plan §12)
 
-export async function generateOdp(pages: OdpPageInput[]): Promise<Blob> {
+export async function generateOdp(pages: OdpPageInput[], options: GenerateOdpOptions = {}): Promise<Blob> {
   await ensureFontsLoaded();
   const pictures: Array<{ name: string; data: Uint8Array; mime: string }> = [];
   const pageShapes: Shape[][] = [];
@@ -148,10 +156,39 @@ export async function generateOdp(pages: OdpPageInput[]): Promise<Blob> {
       const box = geom.images[i]!;
       const img = slot ? page.images.get(slot.assetId) : undefined;
       if (!slot || !img) continue;
-      const baked = await bakeImage(img, slot, box, colors.bg, colors.accent);
+      const assetMime = page.assetMimes?.get(slot.assetId);
+      const baked = await bakeImage(img, slot, box, colors.bg, colors.accent, {
+        maxScale: options.maxImageScale ?? 1.5,
+        preferPng: slot.fit === 'contain' || assetMime === 'image/png' || assetMime === 'image/svg+xml',
+      });
       const name = `Pictures/p${pi}-i${i}.${baked.ext}`;
       pictures.push({ name, data: baked.data, mime: baked.mime });
       shapes.push({ type: 'image', box: baked.frame, href: name });
+
+      // Caption/credit pill as an editable filled text box over the image (§6/§12).
+      const captionText = [slot.caption?.trim(), slot.credit?.trim()].filter(Boolean).join(' · ');
+      if (captionText) {
+        const maxW = box.w - 48;
+        const fit = layoutFixedText({
+          text: captionText,
+          width: maxW - 44,
+          height: 10000,
+          size: LABEL_PX,
+          family: MONO_FAMILY,
+          weight: MONO_WEIGHT,
+          lineHeight: 1.3,
+        });
+        const textW = maxLineWidth(fit.lines, LABEL_PX, MONO_FAMILY, MONO_WEIGHT);
+        const h = fit.lines.length * LABEL_PX * 1.3 + 20;
+        shapes.push({
+          type: 'text',
+          box: { x: box.x + 24, y: box.y + box.h - 24 - h, w: Math.min(maxW, textW + 44), h },
+          captionFill: true,
+          paras: [
+            { lines: fit.lines, size: LABEL_PX, family: MONO_FAMILY, weight: MONO_WEIGHT, color: '#FFFFFF' },
+          ],
+        });
+      }
     }
 
     const isStacked =
@@ -257,6 +294,7 @@ export async function generateOdp(pages: OdpPageInput[]): Promise<Blob> {
       ([name, family]) => `<style:font-face style:name="${esc(name)}" svg:font-family="'${esc(family)}'"/>`,
     ),
     '<style:style style:name="F-none" style:family="graphic"><style:graphic-properties draw:fill="none" draw:stroke="none"/></style:style>',
+    '<style:style style:name="CAP" style:family="graphic"><style:graphic-properties draw:fill="solid" draw:fill-color="#111111" draw:stroke="none"/></style:style>',
     ...[...bgStyles.entries()].map(
       ([color, name]) =>
         `<style:style style:name="${name}" style:family="graphic"><style:graphic-properties draw:fill="solid" draw:fill-color="${esc(color)}" draw:stroke="none"/></style:style>`,
@@ -297,7 +335,7 @@ export async function generateOdp(pages: OdpPageInput[]): Promise<Blob> {
           .join('');
       })
       .join('');
-    return `<draw:frame draw:style-name="F-none" ${frameAttrs(shape.box)}><draw:text-box>${paras}</draw:text-box></draw:frame>`;
+    return `<draw:frame draw:style-name="${shape.captionFill ? 'CAP' : 'F-none'}" ${frameAttrs(shape.box)}><draw:text-box>${paras}</draw:text-box></draw:frame>`;
   };
 
   const NS =
@@ -330,10 +368,15 @@ export async function generateOdp(pages: OdpPageInput[]): Promise<Blob> {
   const stylesXml =
     `<?xml version="1.0" encoding="UTF-8"?>\n` +
     `<office:document-styles ${NS} ${officeAttrs}>` +
-    `<office:styles>` +
+    `<office:styles></office:styles>` +
+    // Page layouts and master pages belong in automatic-styles (ODF schema;
+    // the validator rejects both inside office:styles).
+    `<office:automatic-styles>` +
     `<style:page-layout style:name="L1"><style:page-layout-properties fo:page-width="28cm" fo:page-height="15.75cm" fo:margin="0cm" style:print-orientation="landscape"/></style:page-layout>` +
+    `</office:automatic-styles>` +
+    `<office:master-styles>` +
     `<style:master-page style:name="Default" style:page-layout-name="L1"/>` +
-    `</office:styles></office:document-styles>`;
+    `</office:master-styles></office:document-styles>`;
 
   const now = new Date().toISOString();
   const metaXml =

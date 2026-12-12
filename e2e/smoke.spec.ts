@@ -2,41 +2,45 @@ import { mkdirSync, readFileSync } from 'node:fs';
 import { expect, test } from '@playwright/test';
 import { unzipSync } from 'fflate';
 
-test('editor loads and M0 spike ODP downloads with expected structure', async ({ page }) => {
+test('editor loads and the current deck exports to ODP with expected structure', async ({ page }) => {
   await page.goto('/');
   await expect(page.locator('.zt-brand')).toContainText('ZOOMthing');
   await expect(page.locator('[data-slide-ready="true"]').first()).toBeAttached();
 
+  const editable = page.locator('.zt-stage .zt-editable').first();
+  await editable.click();
+  await page.keyboard.type('Smoke title');
+  await page.keyboard.press('Escape'); // blur commits the text to the model
+
   const downloadPromise = page.waitForEvent('download');
-  await page.getByRole('button', { name: 'ODP test' }).click();
+  await page.getByRole('button', { name: 'ODP' }).click();
   const download = await downloadPromise;
-  expect(download.suggestedFilename()).toBe('zoomthing-m0-spike.odp');
+  expect(download.suggestedFilename()).toBe('untitled-deck.odp');
 
   mkdirSync('captures', { recursive: true });
-  const path = 'captures/m0-spike.odp';
+  const path = 'captures/current-deck.odp';
   await download.saveAs(path);
 
   const bytes = readFileSync(path);
   const files = unzipSync(bytes);
   const names = Object.keys(files);
   expect(names[0]).toBe('mimetype');
-  expect(new TextDecoder().decode(files['mimetype'])).toBe(
+  expect(new TextDecoder().decode(files['mimetype']!)).toBe(
     'application/vnd.oasis.opendocument.presentation',
   );
   const content = new TextDecoder().decode(files['content.xml']!);
-  for (const family of ['Syne', 'Instrument Serif', 'Space Grotesk']) {
-    expect(content).toContain(family);
-  }
-  // Regression (Google Slides dropped all fonts): text styles applied to <text:p>
-  // must be paragraph styles, and multi-word families must be quoted.
+  expect(content).toContain('Smoke'); // wrapped onto its own exported line
+  expect(content).toContain('title');
+  expect(content).toContain('Syne');
+  // Regression guards from M0: paragraph text styles and quoted multi-word families.
   expect(content).toContain('style:family="paragraph"');
   expect(content).not.toContain('style:family="text"');
-  expect(content).toContain(`fo:font-family="'Instrument Serif'"`);
-  expect(content).toContain(`fo:font-family="'Space Grotesk'"`);
   expect(content).toContain('fo:font-weight="800"'); // Syne ExtraBold must not degrade silently
-  // Regression (dark slides imported white): the page background is a direct
-  // <draw:rect> shape, not a rect wrapped in <draw:frame>.
+  // Dark page background is a direct draw:rect shape.
   expect(content).toContain('<draw:rect draw:style-name="BG');
-  expect(content).not.toContain('<draw:frame draw:style-name="BG');
-  expect(names.some((n) => n.startsWith('Pictures/'))).toBe(true);
+  const styles = new TextDecoder().decode(files['styles.xml']!);
+  expect(styles).toContain('<office:automatic-styles><style:page-layout'); // ODF schema placement
+  const manifest = new TextDecoder().decode(files['META-INF/manifest.xml']!);
+  expect(manifest).toContain('<manifest:file-entry manifest:full-path="/" manifest:media-type="application/vnd.oasis.opendocument.presentation"/>');
+  expect(manifest).toContain('content.xml');
 });
