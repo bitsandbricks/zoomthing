@@ -56,6 +56,10 @@ function pt(px: number): string {
 function firstFamily(stack: string): string {
   return stack.split(',')[0]!.trim().replace(/^'|'$/g, '');
 }
+/** CSS font-family list entry: names with spaces must be quoted or parsers (Google Slides) read them as separate families. */
+function cssFamily(stack: string): string {
+  return `'${firstFamily(stack)}'`;
+}
 function encodeLine(line: string, preserve: boolean): string {
   if (!preserve) return esc(line);
   return line
@@ -250,7 +254,7 @@ export async function generateOdp(pages: OdpPageInput[]): Promise<Blob> {
 
   const styleDecls = [
     ...[...fontFaces.entries()].map(
-      ([name, family]) => `<style:font-face style:name="${esc(name)}" svg:font-family="${esc(family)}"/>`,
+      ([name, family]) => `<style:font-face style:name="${esc(name)}" svg:font-family="'${esc(family)}'"/>`,
     ),
     '<style:style style:name="F-none" style:family="graphic"><style:graphic-properties draw:fill="none" draw:stroke="none"/></style:style>',
     ...[...bgStyles.entries()].map(
@@ -261,10 +265,13 @@ export async function generateOdp(pages: OdpPageInput[]): Promise<Blob> {
       const margin = para.marginTopPx
         ? `<style:paragraph-properties fo:margin-top="${pt(para.marginTopPx)}"/>`
         : '';
-      const family = firstFamily(para.family);
+      const family = cssFamily(para.family);
       const decl = fontFaceName(para.family);
       return (
-        `<style:style style:name="${name}" style:family="text">${margin}` +
+        // Paragraph style: these styles are referenced from <text:p>, which expects
+        // paragraph styles. Using family="text" (character styles) made importers
+        // (LibreOffice, Google Slides) drop the fonts entirely.
+        `<style:style style:name="${name}" style:family="paragraph">${margin}` +
         `<style:text-properties style:font-name="${esc(decl)}" fo:font-family="${esc(family)}" fo:font-size="${pt(para.size)}" fo:font-weight="${para.weight}" fo:color="${esc(para.color)}"/></style:style>`
       );
     }),
@@ -312,7 +319,7 @@ export async function generateOdp(pages: OdpPageInput[]): Promise<Blob> {
     `<?xml version="1.0" encoding="UTF-8"?>\n` +
     `<office:document-content ${NS} ${officeAttrs}>` +
     `<office:font-face-decls>${[...fontFaces.entries()]
-      .map(([name, family]) => `<style:font-face style:name="${esc(name)}" svg:font-family="${esc(family)}"/>`)
+      .map(([name, family]) => `<style:font-face style:name="${esc(name)}" svg:font-family="'${esc(family)}'"/>`)
       .join('')}</office:font-face-decls>` +
     `<office:automatic-styles>${styleDecls}</office:automatic-styles>` +
     `<office:body><office:presentation>${pagesXml}</office:presentation></office:body>` +

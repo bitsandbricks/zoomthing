@@ -27,5 +27,12 @@ test('editor loads and M0 spike ODP downloads with expected structure', async ({
   for (const family of ['Syne', 'Instrument Serif', 'Space Grotesk']) {
     expect(content).toContain(family);
   }
+  // Regression (Google Slides dropped all fonts): text styles applied to <text:p>
+  // must be paragraph styles, and multi-word families must be quoted.
+  expect(content).toContain('style:family="paragraph"');
+  expect(content).not.toContain('style:family="text"');
+  expect(content).toContain(`fo:font-family="'Instrument Serif'"`);
+  expect(content).toContain(`fo:font-family="'Space Grotesk'"`);
+  expect(content).toContain('fo:font-weight="800"'); // Syne ExtraBold must not degrade silently
   expect(names.some((n) => n.startsWith('Pictures/'))).toBe(true);
 });

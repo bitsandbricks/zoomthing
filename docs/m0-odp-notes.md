@@ -17,10 +17,18 @@ Página 28 × 15,75 cm; 1 px = 28/1920 cm; fuente en pt = px × 0,4134 (§12).
 - El zip abre, `mimetype` es la primera entrada y está almacenada (sin comprimir).
 - `content.xml` es XML bien formado y referencia Syne, Instrument Serif,
   Space Grotesk e Inter por nombre con su peso (`fo:font-weight`).
+- **Fix de fuentes (2026-12-12):** la primera importación en Google Slides
+  perdió todas las fuentes (las imágenes redondeadas sí funcionaron). Causa:
+  los estilos de texto se declaraban `style:family="text"` aplicándose a
+  `<text:p>`, que espera paragraph styles; los importadores los ignoraban.
+  Corregido a `family="paragraph"` + familias entrecomilladas. Verificado:
+  LibreOffice re-exporta el spike conservando familias, pesos (Syne 800) y
+  tamaños, y `e2e/smoke.spec.ts` aserta la estructura. Falta re-confirmar en
+  Google Slides.
 
 ## Pendiente (postergado por decisión del usuario, 2026-12-12)
 
-Importar el spike en **Google Slides** y documentar ahí qué se conserva:
+Importar el spike corregido en **Google Slides** y documentar ahí qué se conserva:
 
 - [ ] ¿Syne **800** llega como 800 o se degrada a 700? (riesgo principal, §12)
 - [ ] Pesos de Space Grotesk 700 e Instrument Serif 400.
