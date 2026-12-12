@@ -18,7 +18,8 @@ import { validateDeck } from '../model/validate';
 import { getAssetBlob as getStoredAssetBlob, listDecks, saveAssetBlob, saveDeck } from '../storage/db';
 import type { StoredDeck } from '../storage/db';
 import { assetUrlsRecord, getAssetBlob as getRegisteredBlob, registerAssetBlob } from '../storage/assetRegistry';
-import { parseZoom, serializeZoom, zoomFileName, ZoomFileError } from '../storage/zoomFile';
+import { serializeZoom, zoomFileName, ZoomFileError } from '../storage/zoomFile';
+import { importDeckFile, RecipeError } from '../storage/importDeck';
 import { parsePastedList } from './pasteList';
 import { useEditorStore } from './store';
 import type { ImageAssignment } from './store';
@@ -29,6 +30,10 @@ import './Editor.css';
 const THEMES: Theme[] = ['dark', 'light'];
 const VOICES: Voice[] = ['syne', 'instrument', 'grotesk'];
 const ANCHORS = ['top', 'middle', 'bottom'] as const;
+
+function isImportFile(file: File): boolean {
+  return /\.(zip|zoom)$/i.test(file.name) || file.type === 'application/zip' || file.type === 'application/x-zip-compressed';
+}
 
 async function downloadDeckOdp(deck: Deck, assetUrls: Record<string, string>): Promise<boolean> {
   const { blob, reduced } = await exportDeckToOdp(deck, assetUrls);
@@ -63,6 +68,7 @@ export function Editor() {
   const fileInputRef = useRef<HTMLInputElement>(null);
   const zoomInputRef = useRef<HTMLInputElement>(null);
   const slideClipboardRef = useRef<Slide | null>(null);
+  const handleImportRef = useRef<(file: File) => Promise<void>>(async () => undefined);
   const pendingTargetRef = useRef(-1);
   const filteredUrls = useFilteredImageUrls(deck, assetUrls);
 
@@ -187,16 +193,23 @@ export function Editor() {
     return () => window.removeEventListener('paste', onPaste, true);
   }, [hoverSlot, slide]);
 
-  // Keep the browser from navigating away when files are dropped outside a slide.
+  // Keep the browser from navigating away on file drops; a dropped .zoom/recipe
+  // zip anywhere in the editor imports that deck (image boxes handle their own drops).
   useEffect(() => {
     const prevent = (e: DragEvent) => {
       if (e.dataTransfer?.types.includes('Files')) e.preventDefault();
     };
+    const onDrop = (e: DragEvent) => {
+      if (!e.dataTransfer?.types.includes('Files')) return;
+      e.preventDefault();
+      const file = e.dataTransfer.files?.[0];
+      if (file && isImportFile(file)) void handleImportRef.current(file);
+    };
     window.addEventListener('dragover', prevent);
-    window.addEventListener('drop', prevent);
+    window.addEventListener('drop', onDrop);
     return () => {
       window.removeEventListener('dragover', prevent);
-      window.removeEventListener('drop', prevent);
+      window.removeEventListener('drop', onDrop);
     };
   }, []);
 
@@ -269,14 +282,19 @@ export function Editor() {
 
   const handleZoomFile = async (file: File) => {
     try {
-      const parsed = await parseZoom(await file.arrayBuffer());
+      const parsed = await importDeckFile(await file.arrayBuffer());
       // Flush the current deck's pending autosave before switching.
       await saveDeckSafe(useEditorStore.getState().deck);
       await loadExternalDeck(parsed.deck, parsed.blobs);
     } catch (err) {
-      setImageError(err instanceof ZoomFileError ? t('zoom.invalidFile') : t('zoom.failed'));
+      if (err instanceof RecipeError) {
+        setImageError(`${t('zoom.failed')} ${err.message}`);
+      } else {
+        setImageError(err instanceof ZoomFileError ? t('zoom.invalidFile') : t('zoom.failed'));
+      }
     }
   };
+  handleImportRef.current = handleZoomFile;
 
   const handleSaveZoom = async () => {
     setZoomBusy(true);
@@ -665,7 +683,7 @@ export function Editor() {
       <input
         ref={zoomInputRef}
         type="file"
-        accept=".zoom,application/zip"
+        accept=".zoom,.zip,application/zip"
         hidden
         onChange={(e) => {
           const file = e.currentTarget.files?.[0];

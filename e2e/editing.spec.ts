@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test';
 import type { Page } from '@playwright/test';
+import { zipSync } from 'fflate';
 
 async function pngBuffer(page: Page): Promise<Buffer> {
   const b64 = await page.evaluate(async () => {
@@ -147,4 +148,58 @@ test('Ctrl+C/Ctrl+V copy and paste slides (no duplicate/undo/redo buttons)', asy
 
   await page.keyboard.press('Control+z');
   await expect(page.locator('.zt-thumb')).toHaveCount(2);
+});
+
+test('LLM recipe zip opens via picker and via drop', async ({ page }) => {
+  await gotoEditor(page);
+  const png = await pngBuffer(page);
+  const recipeZip = (recipe: unknown, extra: Record<string, Uint8Array> = {}) =>
+    Buffer.from(
+      zipSync({
+        'slides.json': new TextEncoder().encode(JSON.stringify(recipe)),
+        ...extra,
+      }),
+    );
+
+  // Via the Open picker (.zip accepted next to .zoom).
+  await page.locator('input[type="file"][accept*=".zip"]').setInputFiles({
+    name: 'receta.zip',
+    mimeType: 'application/zip',
+    buffer: recipeZip(
+      {
+        title: 'Receta LLM',
+        slides: [
+          { template: 'titulo', title: 'Desde la receta' },
+          { template: 'imagen-full', image: 'foto.png', caption: 'Foto de la receta' },
+        ],
+      },
+      { 'foto.png': new Uint8Array(png) },
+    ),
+  });
+  await page.locator('[data-slide-ready="true"]').first().waitFor({ timeout: 20_000 });
+  await expect(page.locator('.zt-title-input')).toHaveValue('Receta LLM');
+  await expect(page.locator('.zt-thumb')).toHaveCount(2);
+  await page.locator('.zt-thumb').nth(1).click();
+  await expect(page.locator('.zt-stage .zt-image-box img')).toBeVisible({ timeout: 20_000 });
+  await expect(page.locator('.zt-stage .zt-image-box')).toContainText('Foto de la receta');
+
+  // Via drag & drop anywhere in the editor.
+  const droppedB64 = recipeZip({
+    title: 'Receta soltada',
+    slides: [{ template: 'frase', title: 'Hola desde el drop', source: 'Un autor' }],
+  }).toString('base64');
+  await page.evaluate(async (b64) => {
+    const binary = atob(b64);
+    const bytes = Uint8Array.from(binary, (c) => c.charCodeAt(0));
+    const file = new File([bytes], 'receta.zip', { type: 'application/zip' });
+    const dt = new DataTransfer();
+    dt.items.add(file);
+    document
+      .querySelector('.zt-editor')!
+      .dispatchEvent(new DragEvent('drop', { bubbles: true, cancelable: true, dataTransfer: dt }));
+  }, droppedB64);
+  await page.locator('[data-slide-ready="true"]').first().waitFor({ timeout: 20_000 });
+  await expect(page.locator('.zt-title-input')).toHaveValue('Receta soltada');
+  await expect(page.locator('.zt-thumb')).toHaveCount(1);
+  await expect(page.locator('.zt-stage .zt-editable').first()).toContainText('Hola desde el drop');
 });

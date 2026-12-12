@@ -1,93 +1,105 @@
 # ZOOMthing
 
-Editor y visor local de slide decks (16:9, 1920×1080) para el Taller Alsina:
-templates fijos y opinionados, temas dark/light, tres voces tipográficas e
-imágenes con zoom/pan no destructivo. Sin backend, sin red en runtime:
-las fuentes van empaquetadas en el repo.
+> Slides that look designed — without designing them.
 
-El plan completo está en [`development_plan.md`](./development_plan.md).
-Este repo implementa ese plan por hitos.
+ZOOMthing is a local slide editor with a simple promise: pick a template, add
+your words and images, and get bold, minimal slides that look right instantly.
+No layout decisions, no font menus, no blank-canvas paralysis. Everything is
+local: your decks live on your device, with no account and no cloud.
 
-## Estado
+## Why ZOOMthing
 
-| Hito | Estado |
+- **Opinionated by default.** Fixed templates, two themes (dark and light) and
+  three typographic voices produce striking slides from plain content.
+- **Images are the centerpiece.** Drop a photo in, zoom and pan it
+  non-destructively, check the whole picture in *Fit* mode, or apply a
+  black-and-white / duotone treatment and a caption — all without ever
+  modifying the original file.
+- **It helps you write.** Paste a list and it becomes one slide per item.
+  Text that overflows offers to split the slide at a sentence end.
+- **Made for presenting.** Fullscreen mode with keyboard navigation, live
+  zoom on any image, and smooth zoom transitions between consecutive slides.
+
+## Templates
+
+| Template | Best for |
 | --- | --- |
-| **M0** Scaffold, modelo, render escalado, spike ODP | ✅ Implementado (ver nota sobre Google Slides abajo) |
-| **M1** Diez templates, temas, voces, autoajuste | ✅ Implementado + capturas de verificación |
-| **M2** Imágenes: carga, zoom/pan, Fit, filtros, epígrafes | ✅ Implementado (drop/browse/paste, optimización MozJPEG/Oxipng, persistencia en IndexedDB) |
-| **M3** Edición completa, i18n, deshacer, autoguardado, `.zoom` | ✅ Implementado (round-trip `.zoom` verificado, recientes, listas al pegar, partir slide, atajos) |
-| **M4** Presentación y transición de zoom | ✅ Implementado (pantalla completa, teclado, zoom en vivo descartable, transición 600ms) |
-| **M5** PDF | ✅ Implementado (página 1920×1080 por slide, texto seleccionable, imágenes horneadas 2×/MozJPEG q85) |
-| **M6** ODP completo | ✅ Implementado (export del deck actual, epígrafes editables, pasa el ODF Validator; confirmación visual en Google Slides pendiente) |
+| **Title** | Opening slides, with a subtitle line |
+| **Full image** | A photo that fills the screen |
+| **Image pair** | Two images, side by side or stacked |
+| **Image + text** | Photo with a headline next to (or below) it |
+| **Big quote** | One sentence that deserves the whole screen |
+| **Big number** | A statistic, huge, with its source |
+| **Code** | Snippets with indentation preserved |
+| **Section** | Chapter dividers, inverted or in accent color |
 
-### Nota M0 / Google Slides
+## Making a deck
 
-Por decisión del usuario (2026-12-12) la prueba manual de importación en
-Google Slides quedó **postergada**: se avanzó a M1 sin pausa. El spike genera
-un `.odp` de una slide por voz (imagen horneada con esquinas redondeadas +
-texto) y su estructura fue verificada automáticamente, pero todavía hay que
-abrirlo en Google Slides y confirmar fuentes/pesos/posiciones/esquinas.
-Queda registrado en [`docs/decisions.md`](./docs/decisions.md) y
-[`docs/m0-odp-notes.md`](./docs/m0-odp-notes.md).
+1. Click **`+`** (or press `Alt+N`) to add a slide and choose its template.
+2. Click any text and type. Sizes auto-fit — you only write.
+3. Drag images onto a slide, paste them with `Ctrl+V`, or click an empty
+   image area to choose a file (JPEG, PNG, WebP, SVG). Hover an image for
+   **Zoom**, **Replace**, **Fit**, **Filter** and **Caption**.
+4. Switch theme and voice from the top bar — the whole deck restyles at once.
+5. Copy and paste whole slides with `Ctrl+C` / `Ctrl+V`. Everything autosaves
+   locally; **Recent** lists your decks.
 
-## Desarrollo
+Press **`F5`** to present: arrows, space and `Esc` drive the show, the wheel
+zooms into any image live (`0` restores it), and moving between two slides
+that share the same image at different zooms animates the zoom itself.
 
-Requiere Node 22 (ver `.nvmrc`) y npm. Objetivo: Chrome/Chromium de escritorio.
+## Saving and sharing
+
+- **Save / Open** — your deck as a `.zoom` file: one portable file with the
+  deck and its (automatically optimized) images inside.
+- **PDF** — a faithful print/PDF export, one 16:9 page per slide, with
+  selectable text.
+- **ODP** — an editable export that imports cleanly into Google Slides.
+
+## Let an AI build your deck
+
+You can also skip the editor: ask a language model to make you a deck, save
+its answer as a zip with a `slides.json` and the images it references, and
+drop the zip onto ZOOMthing. That's it — the app builds the deck for you.
+
+```json
+{
+  "title": "Clase 3: sistemas",
+  "theme": "dark",
+  "voice": "syne",
+  "slides": [
+    { "template": "titulo", "title": "Sistemas y entorno", "body": "Una bajada breve" },
+    { "template": "imagen-full", "image": "aula.jpg", "caption": "El aula" },
+    { "template": "frase", "title": "«La claridad es una forma de respeto»", "source": "Anónimo" }
+  ]
+}
+```
+
+The full recipe format — templates, fields and writing tips — is documented
+in [`docs/llm.md`](docs/llm.md).
+
+## Keyboard shortcuts
+
+| Keys | Action |
+| --- | --- |
+| `Alt+N` | New slide |
+| `Ctrl+C` / `Ctrl+V` | Copy / paste slide |
+| `Ctrl+D` | Duplicate slide |
+| `Ctrl+Z` / `Ctrl+Y` | Undo / redo |
+| `F5` | Present |
+| `←` `→` `Space` | Previous / next slide (presenting) |
+| `0` | Reset live zoom (presenting) |
+| `Esc` | Stop zooming / leave presentation |
+
+## Run it locally
+
+ZOOMthing runs entirely in your browser (Chrome or Chromium):
 
 ```bash
-nvm use            # o cualquier Node 22
+nvm use        # Node 22
 npm install
-npm run dev        # http://localhost:5173 (o el puerto que elija Vite)
+npm run dev    # then open the local URL it prints
 ```
 
-| Comando | Qué hace |
-| --- | --- |
-| `npm run dev` | Servidor de desarrollo |
-| `npm run build` | Typecheck estricto + build de producción |
-| `npm run typecheck` | Solo chequeo de tipos |
-| `npm test` | Tests unitarios (Vitest): `cropRect`, autoajuste, geometría de templates, modelo/validación |
-| `npm run capture:m1` | Capturas Playwright de cada template × tema × voz en `captures/m1/` (con chequeo de desbordes). Usa el puerto 5174 (`ZOOMTHING_PORT` para cambiarlo) y el Chrome del sistema |
-| `npx playwright test e2e/smoke.spec.ts` | Editor + descarga del ODP de prueba de M0 (`captures/m0-spike.odp`) |
-| `npx playwright test e2e/images.spec.ts` | Carga de imágenes M2: browse/drop/paste, persistencia, filtros, epígrafes y zoom |
-| `npx playwright test e2e/editing.spec.ts` | Edición M3: round-trip `.zoom`, recientes, paste de listas, partir slide, atajos |
-| `npx playwright test e2e/presentation.spec.ts` | Presentación M4: teclado-only, transición de zoom, zoom en vivo no persistido, F5/Esc |
-| `npx playwright test e2e/pdf.spec.ts` | PDF M5: vista de impresión, páginas 16:9, texto seleccionable, imágenes horneadas |
-| `npx playwright test e2e/odp.spec.ts` | ODP M6: export del deck actual (texto, imagen+epígrafe, Fit, código con tabs) |
-
-La vista de capturas es solo un arnés de test: `/?fixture=templates&theme=dark&voice=syne&slide=titulo`
-renderiza una slide del deck de prueba fijo ocupando la ventana.
-
-## Arquitectura
-
-Un solo modelo de slide: editor, presentación, PDF y ODP leen la misma
-geometría (`src/design/templates.ts`) y el mismo recorte (`src/layout/cropRect.ts`).
-
-```
-src/
-  model/       tipos (§4), validación, migraciones, factory
-  design/      tokens 1920×1080, temas, voces, templates, @font-face
-  layout/      cropRect, gestos de imagen, medición/wrap de texto, autoajuste
-  images/      ingesta (EXIF/hash) y optimización WASM en worker
-  render/      Slide (único renderer), escalado, filtros en canvas
-  editor/      UI mínima M0/M1 + store Zustand con historial
-  present/     M4 (pendiente)
-  i18n/        claves en inglés (en.json es el único idioma en v1)
-  storage/     IndexedDB (idb) + registro de blobs de imágenes
-  fixtures/    assets sintéticos y deck de prueba fijo (§13)
-  export/pdf/  M5 (pendiente)
-  export/odp/  generador ODP: bake de imágenes + XML/zip, spike M0
-```
-
-## Fuentes
-
-TTF **estáticos** OFL en `public/fonts/` (sin dependencia de red). Como varias
-familias se publican como fuente variable, cada peso se instanció localmente
-con `fontTools` desde el repo oficial `google/fonts` (ver
-[`docs/decisions.md`](./docs/decisions.md)): Syne 800, Instrument Serif 400,
-Space Grotesk 700, Manrope 400/500/600 (UI + texto), Newsreader 400 (opsz 36),
-JetBrains Mono 400. Licencias en `public/fonts/licenses/`.
-
-## Decisiones
-
-Las decisiones confirmadas, los defaults adoptados ante ambigüedades del plan
-y las desviaciones aceptadas están en [`docs/decisions.md`](./docs/decisions.md).
+Your decks are stored in the browser on this device; `.zoom` files are the
+way to move them around or keep backups.

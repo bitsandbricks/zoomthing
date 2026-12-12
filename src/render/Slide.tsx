@@ -452,6 +452,8 @@ export function Slide({
         if (!editable || !onFilesDropped) return;
         if ((e.target as HTMLElement).closest('[data-image-slot]')) return; // handled by the box
         const files = [...e.dataTransfer.files];
+        // .zoom / recipe zip packages are imported at the window level, not as slot images.
+        if (files.length === 1 && /\.(zip|zoom)$/i.test(files[0]!.name)) return;
         if (files.length) {
           e.preventDefault();
           onFilesDropped(-1, files);
