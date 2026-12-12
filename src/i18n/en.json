@@ -35,10 +35,6 @@
     "exportPdf": "PDF",
     "pdfFailed": "Could not generate the PDF."
   },
-  "present": {
-    "exit": "Exit presentation",
-    "exitHint": "Esc to exit"
-  },
   "odp": {
     "failed": "Could not generate the ODP file.",
     "reduced": "Exported at reduced image resolution to fit the Google Slides size limit."

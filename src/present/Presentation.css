@@ -5,32 +5,3 @@
   background: #000000;
   overflow: hidden;
 }
-.zt-present-exit {
-  position: absolute;
-  top: 14px;
-  left: 14px;
-  z-index: 110;
-  width: 36px;
-  height: 36px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  background: rgba(0, 0, 0, 0.35);
-  color: rgba(255, 255, 255, 0.75);
-  border: 1px solid rgba(255, 255, 255, 0.18);
-  border-radius: 999px;
-  font-size: 20px;
-  line-height: 1;
-  padding: 0;
-  cursor: pointer;
-  opacity: 0;
-  transition: opacity 150ms ease, background-color 150ms ease, color 150ms ease;
-}
-.zt-present-exit:hover {
-  background: rgba(0, 0, 0, 0.6);
-  color: #ffffff;
-}
-.zt-present:hover .zt-present-exit,
-.zt-present-exit:focus-visible {
-  opacity: 1;
-}

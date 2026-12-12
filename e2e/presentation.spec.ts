@@ -22,22 +22,28 @@ async function pngBuffer(page: Page): Promise<Buffer> {
 
 const stageBox = (page: Page) => page.locator('.zt-stage .zt-image-box[data-image-slot="0"]');
 
-/** Dispatches a wheel event at the box center (CDP mouse.wheel is unreliable in fullscreen). */
+/** Dispatches a wheel event at the box center (CDP mouse.wheel is unreliable in fullscreen).
+ * Retries until the framing changes (the listener attaches right as a transition ends). */
 async function wheelZoom(page: Page, loc: ReturnType<typeof stageBox>, deltaY = -900) {
   const bb = await loc.boundingBox();
-  await loc.evaluate(
-    (el, point) =>
-      el.dispatchEvent(
-        new WheelEvent('wheel', {
-          deltaY: point.deltaY,
-          bubbles: true,
-          cancelable: true,
-          clientX: point.x,
-          clientY: point.y,
-        }),
-      ),
-    { x: bb!.x + bb!.width / 2, y: bb!.y + bb!.height / 2, deltaY },
-  );
+  const before = await loc.getAttribute('data-framing-zoom');
+  for (let attempt = 0; attempt < 12; attempt++) {
+    await loc.evaluate(
+      (el, point) =>
+        el.dispatchEvent(
+          new WheelEvent('wheel', {
+            deltaY: point.deltaY,
+            bubbles: true,
+            cancelable: true,
+            clientX: point.x,
+            clientY: point.y,
+          }),
+        ),
+      { x: bb!.x + bb!.width / 2, y: bb!.y + bb!.height / 2, deltaY },
+    );
+    await page.waitForTimeout(200);
+    if ((await loc.getAttribute('data-framing-zoom')) !== before) break;
+  }
 }
 async function setCaption(page: Page, text: string) {
   const box = stageBox(page);
@@ -128,8 +134,9 @@ test('present: keyboard nav, zoom transition, live zoom does not modify the deck
   await expect
     .poll(() => present.locator('.zt-image-box').getAttribute('data-framing-zoom').then(Number))
     .toBeGreaterThan(1.5);
-  await present.locator('.zt-present-exit').click();
-  await expect(present).toHaveCount(0);
+  // No custom exit button: leaving fullscreen (Esc here) closes the presentation.
+  await page.keyboard.press('Escape');
+  await expect(present).toHaveCount(0, { timeout: 10_000 });
   const editorZoom = Number(await stageBox(page).getAttribute('data-framing-zoom'));
   expect(editorZoom).toBeLessThan(1.1);
 

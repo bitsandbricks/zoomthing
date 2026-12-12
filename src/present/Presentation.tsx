@@ -1,5 +1,4 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { useTranslation } from 'react-i18next';
 import type { Framing } from '../layout/imageGesture';
 import type { Deck } from '../model/types';
 import { ScaledSlide } from '../render/ScaledSlide';
@@ -25,7 +24,6 @@ export function Presentation(props: {
   onExit: () => void;
 }) {
   const { deck, assetUrls, filteredUrls, onExit } = props;
-  const { t } = useTranslation();
   const rootRef = useRef<HTMLDivElement>(null);
   const wasFullscreenRef = useRef(false);
   const [index, setIndex] = useState(0);
@@ -148,15 +146,6 @@ export function Presentation(props: {
           setLiveFraming((prev) => ({ ...prev, [i]: framing }));
         }}
       />
-      <button
-        type="button"
-        className="zt-present-exit"
-        onClick={onExit}
-        title={t('present.exitHint')}
-        aria-label={t('present.exit')}
-      >
-        ×
-      </button>
     </div>
   );
 }
