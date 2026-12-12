@@ -22,3 +22,43 @@ body {
   opacity: 0.45;
   pointer-events: none;
 }
+
+/* PDF print view (plan §12): one 1920x1080 page per slide, same Slide component. */
+@page {
+  size: 1920px 1080px;
+  margin: 0;
+}
+@media screen {
+  .zt-print-root {
+    display: none;
+  }
+}
+@media print {
+  * {
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+  html,
+  body {
+    height: auto;
+    background: #ffffff;
+  }
+  .zt-editor,
+  .zt-present {
+    display: none !important;
+  }
+  .zt-print-root {
+    display: block;
+  }
+  .zt-print-page {
+    width: 1920px;
+    height: 1080px;
+    overflow: hidden;
+    page-break-after: always;
+    break-after: page;
+  }
+  .zt-print-page:last-child {
+    page-break-after: auto;
+    break-after: auto;
+  }
+}

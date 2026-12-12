@@ -106,6 +106,17 @@ preguntar ante ambigüedades; el usuario eligió para este alcance
   zoom en vivo) al guardado destino, 600ms ease-in-out, zoom en escala
   logarítmica; solo si template, imágenes y Fit coinciden.
 
+### PDF (M5)
+
+- La vista de impresión reutiliza el componente `Slide` a resolución nativa
+  (1920×1080 por página, `@page` sin márgenes), montada vía portal en el
+  body y visible solo en `@media print`.
+- Las imágenes se hornean como en ODP pero a hasta 2× la caja (sin superar la
+  resolución fuente), con MozJPEG q85 para fotos y PNG si el asset original
+  es PNG/SVG. Los epígrafes quedan como texto DOM seleccionable, no horneados.
+- Antes de `window.print()` se esperan fuentes y el `decode()` de las
+  imágenes fuente y horneadas; la vista se desmonta en `afterprint`.
+
 ### ODP (spike M0)
 
 - El generador comparte geometría, `cropRect`, cortes de línea y filtros con

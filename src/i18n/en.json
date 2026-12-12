@@ -31,7 +31,9 @@
     "newSlideShortcut": "New slide (Alt+N)",
     "duplicateSlideShortcut": "Duplicate slide (Ctrl+D)",
     "slides": "slides",
-    "present": "Present"
+    "present": "Present",
+    "exportPdf": "PDF",
+    "pdfFailed": "Could not generate the PDF."
   },
   "present": {
     "exit": "Exit presentation",

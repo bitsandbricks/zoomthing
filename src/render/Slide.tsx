@@ -13,7 +13,7 @@ import {
 } from '../design/tokens';
 import { MONO_FAMILY, MONO_WEIGHT, VOICES } from '../design/voices';
 import { templateDef } from '../design/templates';
-import type { TextSlotDef } from '../design/templates';
+import type { Box, TextSlotDef } from '../design/templates';
 import { fitCode, fitText, layoutFixedText } from '../layout/autofit';
 import { wrapText } from '../layout/textMeasure';
 import type { Framing } from '../layout/imageGesture';
@@ -39,6 +39,8 @@ export interface SlideProps {
   presentInteractive?: boolean;
   liveFraming?: Record<number, Framing>;
   onLiveFramingChange?: (index: number, framing: Framing) => void;
+  /** PDF print: pre-baked pictures per slot index (already cropped/filtered/rounded). */
+  bakedImages?: Record<number, { url: string; frame: Box }>;
 }
 
 function EditableText(props: {
@@ -117,6 +119,7 @@ export function Slide({
   presentInteractive = false,
   liveFraming,
   onLiveFramingChange,
+  bakedImages,
 }: SlideProps) {
   const { t } = useTranslation();
   const fontsReady = useFontsReady();
@@ -128,9 +131,12 @@ export function Slide({
   const geom = templateDef(slide.template).boxesForSlide(slide);
 
   const urlKey = slide.images
-    .map((s) =>
+    .map((s, i) =>
       s
-        ? (filteredUrls[filteredImageKey(s.assetId, s.filter, colors.accent)] ?? assetUrls[s.assetId] ?? '')
+        ? (bakedImages?.[i]?.url ??
+          filteredUrls[filteredImageKey(s.assetId, s.filter, colors.accent)] ??
+          assetUrls[s.assetId] ??
+          '')
         : '',
     )
     .join('|');
@@ -467,6 +473,7 @@ export function Slide({
             filteredUrl={
               slot ? filteredUrls[filteredImageKey(slot.assetId, slot.filter, colors.accent)] : undefined
             }
+            bakedImage={bakedImages?.[i]}
             colors={colors}
             editable={editable}
             busy={busySlots[i] ?? false}

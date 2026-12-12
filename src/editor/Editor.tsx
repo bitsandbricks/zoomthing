@@ -1,9 +1,15 @@
 import { useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { useTranslation } from 'react-i18next';
 import { TEMPLATE_IDS } from '../model/types';
 import type { Deck, Slide, TemplateId, Theme, Voice } from '../model/types';
 import { templateDef } from '../design/templates';
+import type { Box } from '../design/templates';
 import { ScaledSlide } from '../render/ScaledSlide';
+import { Slide as SlideView } from '../render/Slide';
+import { ensureFontsLoaded } from '../render/useFontsReady';
+import { themeColors } from '../design/tokens';
+import { bakeImage } from '../export/odp/bakeImage';
 import { generateSpikeOdp } from '../export/odp/spike';
 import { ingestImage, UnsupportedImageError } from '../images/ingest';
 import { createSlide, newId } from '../model/factory';
@@ -47,6 +53,10 @@ export function Editor() {
   const [hoverSlot, setHoverSlot] = useState<number | null>(null);
   const [zoomBusy, setZoomBusy] = useState(false);
   const [presenting, setPresenting] = useState(false);
+  const [pdfBusy, setPdfBusy] = useState(false);
+  const [printData, setPrintData] = useState<Record<string, Record<number, { url: string; frame: Box }>> | null>(
+    null,
+  );
   const [recentOpen, setRecentOpen] = useState(false);
   const [recents, setRecents] = useState<StoredDeck[]>([]);
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -304,6 +314,72 @@ export function Editor() {
     }
   };
 
+  // After printing, drop the print view and release its baked image URLs.
+  useEffect(() => {
+    if (!printData) return;
+    const urls = Object.values(printData).flatMap((rec) => Object.values(rec).map((b) => b.url));
+    const onAfterPrint = () => {
+      for (const url of urls) URL.revokeObjectURL(url);
+      setPrintData(null);
+    };
+    window.addEventListener('afterprint', onAfterPrint);
+    return () => window.removeEventListener('afterprint', onAfterPrint);
+  }, [printData]);
+
+  const handleExportPdf = async () => {
+    if (pdfBusy) return;
+    setPdfBusy(true);
+    setImageError(null);
+    try {
+      await ensureFontsLoaded();
+      const sourceByAsset = new Map<string, HTMLImageElement>();
+      for (const assetId of Object.keys(deck.assets)) {
+        const url = assetUrls[assetId];
+        if (!url) continue;
+        const img = new Image();
+        img.src = url;
+        await img.decode().catch(() => undefined);
+        if (img.naturalWidth > 0) sourceByAsset.set(assetId, img);
+      }
+      const colors = themeColors(deck.theme);
+      const data: Record<string, Record<number, { url: string; frame: Box }>> = {};
+      for (const slide of deck.slides) {
+        const boxes = templateDef(slide.template).boxesForSlide(slide).images;
+        const rec: Record<number, { url: string; frame: Box }> = {};
+        for (let i = 0; i < boxes.length; i++) {
+          const slot = slide.images[i];
+          const asset = slot ? deck.assets[slot.assetId] : undefined;
+          const img = slot ? sourceByAsset.get(slot.assetId) : undefined;
+          if (!slot || !asset || !img) continue;
+          const baked = await bakeImage(img, slot, boxes[i]!, colors.bg, colors.accent, {
+            maxScale: 2,
+            preferPng: asset.mime === 'image/png' || asset.mime === 'image/svg+xml',
+            useMozJpeg: true,
+            jpegQuality: 85,
+          });
+          const url = URL.createObjectURL(new Blob([baked.data as unknown as BlobPart], { type: baked.mime }));
+          const bakedImg = new Image();
+          bakedImg.src = url;
+          await bakedImg.decode().catch(() => undefined);
+          rec[i] = { url, frame: baked.frame };
+        }
+        data[slide.id] = rec;
+      }
+      setPrintData(data);
+      // Wait until every print slide reports ready (fonts + baked images decoded).
+      for (let attempt = 0; attempt < 50; attempt++) {
+        const readyCount = document.querySelectorAll('.zt-print-root [data-slide-ready="true"]').length;
+        if (readyCount >= deck.slides.length) break;
+        await new Promise((r) => setTimeout(r, 100));
+      }
+      window.print();
+    } catch {
+      setImageError(t('editor.pdfFailed'));
+    } finally {
+      setPdfBusy(false);
+    }
+  };
+
   const handleOpenRecent = async (stored: StoredDeck) => {
     try {
       const blobs = new Map<string, Blob>();
@@ -464,6 +540,9 @@ export function Editor() {
         <button type="button" className="zt-btn" onClick={() => zoomInputRef.current?.click()}>
           {t('editor.openZoom')}
         </button>
+        <button type="button" className="zt-btn" disabled={pdfBusy} onClick={() => void handleExportPdf()}>
+          {t('editor.exportPdf')}
+        </button>
         <button
           type="button"
           className="zt-btn zt-btn-accent"
@@ -588,6 +667,17 @@ export function Editor() {
           if (file) void handleZoomFile(file);
         }}
       />
+      {printData &&
+        createPortal(
+          <div className="zt-print-root" aria-hidden>
+            {deck.slides.map((slide) => (
+              <div className="zt-print-page" key={slide.id}>
+                <SlideView deck={deck} slide={slide} assetUrls={assetUrls} bakedImages={printData[slide.id]} />
+              </div>
+            ))}
+          </div>,
+          document.body,
+        )}
     </div>
   );
 }

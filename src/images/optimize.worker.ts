@@ -3,7 +3,7 @@ import { encode as encodeJpeg } from '@jsquash/jpeg';
 import { optimise as optimisePng } from '@jsquash/oxipng';
 
 export type OptimizeRequest =
-  | { id: number; kind: 'jpeg'; data: ArrayBuffer; width: number; height: number }
+  | { id: number; kind: 'jpeg'; data: ArrayBuffer; width: number; height: number; quality: number }
   | { id: number; kind: 'png'; data: ArrayBuffer };
 
 const ctx = self as unknown as Worker;
@@ -14,7 +14,7 @@ ctx.onmessage = async (e: MessageEvent<OptimizeRequest>) => {
     let result: ArrayBuffer;
     if (req.kind === 'jpeg') {
       const imageData = new ImageData(new Uint8ClampedArray(req.data), req.width, req.height);
-      result = await encodeJpeg(imageData, { quality: 82 });
+      result = await encodeJpeg(imageData, { quality: req.quality });
     } else {
       result = await optimisePng(req.data);
     }

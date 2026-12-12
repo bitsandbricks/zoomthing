@@ -11,7 +11,7 @@ interface WorkerResponse {
 }
 
 type Payload =
-  | { kind: 'jpeg'; data: ArrayBuffer; width: number; height: number }
+  | { kind: 'jpeg'; data: ArrayBuffer; width: number; height: number; quality: number }
   | { kind: 'png'; data: ArrayBuffer };
 
 let worker: Worker | null = null;
@@ -61,18 +61,19 @@ async function runOnMainThread(payload: Payload): Promise<ArrayBuffer> {
   if (payload.kind === 'jpeg') {
     const { encode: encodeJpeg } = await import('@jsquash/jpeg');
     const imageData = new ImageData(new Uint8ClampedArray(payload.data), payload.width, payload.height);
-    return encodeJpeg(imageData, { quality: 82 });
+    return encodeJpeg(imageData, { quality: payload.quality });
   }
   const { optimise: optimisePng } = await import('@jsquash/oxipng');
   return optimisePng(payload.data);
 }
 
-export async function optimizeJpeg(data: ImageData): Promise<ArrayBuffer> {
+export async function optimizeJpeg(data: ImageData, quality = 82): Promise<ArrayBuffer> {
   const payload: Payload = {
     kind: 'jpeg',
     data: data.data.buffer.slice(0) as ArrayBuffer,
     width: data.width,
     height: data.height,
+    quality,
   };
   try {
     return await runInWorker(payload);
@@ -83,6 +84,7 @@ export async function optimizeJpeg(data: ImageData): Promise<ArrayBuffer> {
       data: data.data.buffer.slice(0) as ArrayBuffer,
       width: data.width,
       height: data.height,
+      quality,
     });
   }
 }

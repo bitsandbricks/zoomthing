@@ -3,6 +3,17 @@ import { cropRect } from '../../layout/cropRect';
 import { applyImageFilter } from '../../render/applyFilter';
 import type { Box } from '../../design/templates';
 import type { ImageSlot } from '../../model/types';
+import { optimizeJpeg } from '../../images/optimizer';
+
+export interface BakeOptions {
+  /** Max upscale factor over the box size (ODP: 1.5, PDF: 2). Never above source resolution. */
+  maxScale?: number;
+  /** Force PNG (PDF: when the original asset is PNG or SVG). Default: PNG only for Fit slots. */
+  preferPng?: boolean;
+  /** Encode JPEGs with MozJPEG instead of the browser canvas encoder. */
+  useMozJpeg?: boolean;
+  jpegQuality?: number;
+}
 
 export interface BakedImage {
   data: Uint8Array;
@@ -29,15 +40,16 @@ export async function bakeImage(
   box: Box,
   bgColor: string,
   accentHex: string,
+  opts: BakeOptions = {},
 ): Promise<BakedImage> {
   const iw = img.naturalWidth;
   const ih = img.naturalHeight;
   const crop = cropRect(iw, ih, box.w, box.h, slot.zoom, slot.focusX, slot.focusY, slot.fit);
   const s = crop.dw / crop.sw;
-  const k = Math.min(1.5, s);
+  const k = Math.min(opts.maxScale ?? 1.5, s);
   const w = Math.max(1, Math.round(crop.dw * k));
   const h = Math.max(1, Math.round(crop.dh * k));
-  const isPng = slot.fit === 'contain';
+  const isPng = opts.preferPng ?? slot.fit === 'contain';
   const mime = isPng ? 'image/png' : 'image/jpeg';
 
   const canvas = document.createElement('canvas');
@@ -65,7 +77,17 @@ export async function bakeImage(
   ctx.drawImage(filtered, 0, 0);
   ctx.restore();
 
-  const blob = await canvasBlob(canvas, mime, isPng ? undefined : 0.85);
+  let blob: Blob;
+  if (!isPng && opts.useMozJpeg) {
+    try {
+      const bytes = await optimizeJpeg(ctx.getImageData(0, 0, w, h), opts.jpegQuality ?? 85);
+      blob = new Blob([bytes], { type: 'image/jpeg' });
+    } catch {
+      blob = await canvasBlob(canvas, mime, 0.85);
+    }
+  } else {
+    blob = await canvasBlob(canvas, mime, isPng ? undefined : 0.85);
+  }
   return {
     data: new Uint8Array(await blob.arrayBuffer()),
     ext: isPng ? 'png' : 'jpg',

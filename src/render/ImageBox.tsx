@@ -19,6 +19,8 @@ export interface ImageBoxProps {
   assetHeight?: number;
   url?: string;
   filteredUrl?: string;
+  /** Pre-baked picture (PDF print): already cropped/filtered/rounded, placed at `frame` (canvas coords). */
+  bakedImage?: { url: string; frame: Box };
   colors: ThemeColors;
   editable?: boolean;
   /** Presentation mode: wheel/drag zoom live without any editing UI, never persisted by this component. */
@@ -46,6 +48,7 @@ export function ImageBox(props: ImageBoxProps) {
     assetHeight,
     url,
     filteredUrl,
+    bakedImage,
     colors,
     editable = false,
     interactiveZoom = false,
@@ -240,6 +243,55 @@ export function ImageBox(props: ImageBoxProps) {
         ? 'grayscale(1) contrast(1.05)'
         : undefined;
   const captionParts = [slot.caption?.trim(), slot.credit?.trim()].filter(Boolean);
+  const captionPill =
+    captionParts.length > 0 ? (
+      <div
+        style={{
+          position: 'absolute',
+          left: 24,
+          bottom: 24,
+          maxWidth: box.w - 48,
+          background: 'rgba(0,0,0,0.82)',
+          color: '#FFFFFF',
+          fontFamily: MONO_FAMILY,
+          fontWeight: MONO_WEIGHT,
+          fontSize: LABEL_PX,
+          lineHeight: 1.3,
+          padding: '10px 22px',
+          borderRadius: 999,
+          whiteSpace: 'pre-wrap',
+          pointerEvents: 'none',
+        }}
+      >
+        {captionParts.join(' · ')}
+      </div>
+    ) : null;
+
+  if (bakedImage) {
+    return (
+      <div ref={rootRef} className="zt-image-box" data-image-slot={slotIndex} data-baked="true" style={shell}>
+        <div
+          style={{
+            position: 'absolute',
+            left: bakedImage.frame.x - box.x,
+            top: bakedImage.frame.y - box.y,
+            width: bakedImage.frame.w,
+            height: bakedImage.frame.h,
+            borderRadius: IMAGE_RADIUS,
+            overflow: 'hidden',
+          }}
+        >
+          <img
+            src={bakedImage.url}
+            alt=""
+            draggable={false}
+            style={{ width: '100%', height: '100%', display: 'block', userSelect: 'none' }}
+          />
+        </div>
+        {captionPill}
+      </div>
+    );
+  }
 
   const toolBtn = (pressed: boolean): CSSProperties => ({
     background: pressed ? colors.accent : 'rgba(0,0,0,0.78)',
@@ -318,28 +370,7 @@ export function ImageBox(props: ImageBoxProps) {
         )}
       </div>
 
-      {captionParts.length > 0 && (
-        <div
-          style={{
-            position: 'absolute',
-            left: 24,
-            bottom: 24,
-            maxWidth: box.w - 48,
-            background: 'rgba(0,0,0,0.82)',
-            color: '#FFFFFF',
-            fontFamily: MONO_FAMILY,
-            fontWeight: MONO_WEIGHT,
-            fontSize: LABEL_PX,
-            lineHeight: 1.3,
-            padding: '10px 22px',
-            borderRadius: 999,
-            whiteSpace: 'pre-wrap',
-            pointerEvents: 'none',
-          }}
-        >
-          {captionParts.join(' · ')}
-        </div>
-      )}
+      {captionPill}
 
       {editable && (
         <div
