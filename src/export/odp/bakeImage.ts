@@ -1,0 +1,75 @@
+import { IMAGE_RADIUS } from '../../design/tokens';
+import { cropRect } from '../../layout/cropRect';
+import { applyImageFilter } from '../../render/applyFilter';
+import type { Box } from '../../design/templates';
+import type { ImageSlot } from '../../model/types';
+
+export interface BakedImage {
+  data: Uint8Array;
+  ext: 'jpg' | 'png';
+  mime: string;
+  /** Placement of the baked picture inside the box, in canvas px. */
+  frame: { x: number; y: number; w: number; h: number };
+}
+
+function canvasBlob(canvas: HTMLCanvasElement, mime: string, quality?: number): Promise<Blob> {
+  return new Promise((resolve, reject) =>
+    canvas.toBlob((b) => (b ? resolve(b) : reject(new Error('canvas.toBlob failed'))), mime, quality),
+  );
+}
+
+/**
+ * Bake an image slot: crop per cropRect, apply the pixel filter, round the corners.
+ * Cover photos become JPEG composed over the slide background; Fit graphics become
+ * PNG with transparency. Output never exceeds 1.5x the box nor the source resolution.
+ */
+export async function bakeImage(
+  img: HTMLImageElement,
+  slot: ImageSlot,
+  box: Box,
+  bgColor: string,
+  accentHex: string,
+): Promise<BakedImage> {
+  const iw = img.naturalWidth;
+  const ih = img.naturalHeight;
+  const crop = cropRect(iw, ih, box.w, box.h, slot.zoom, slot.focusX, slot.focusY, slot.fit);
+  const s = crop.dw / crop.sw;
+  const k = Math.min(1.5, s);
+  const w = Math.max(1, Math.round(crop.dw * k));
+  const h = Math.max(1, Math.round(crop.dh * k));
+  const isPng = slot.fit === 'contain';
+  const mime = isPng ? 'image/png' : 'image/jpeg';
+
+  const canvas = document.createElement('canvas');
+  canvas.width = w;
+  canvas.height = h;
+  const ctx = canvas.getContext('2d')!;
+  if (!isPng) {
+    ctx.fillStyle = bgColor;
+    ctx.fillRect(0, 0, w, h);
+  }
+  // Filter the cropped pixels first (shared with the preview), then clip to rounded corners
+  // so the composed background in the corners is never tinted by the filter.
+  const filtered = document.createElement('canvas');
+  filtered.width = w;
+  filtered.height = h;
+  const fctx = filtered.getContext('2d')!;
+  fctx.drawImage(img, crop.sx, crop.sy, crop.sw, crop.sh, 0, 0, w, h);
+  applyImageFilter(fctx, w, h, slot.filter, accentHex);
+
+  const r = Math.min(IMAGE_RADIUS * k, w / 2, h / 2);
+  ctx.save();
+  ctx.beginPath();
+  ctx.roundRect(0, 0, w, h, r);
+  ctx.clip();
+  ctx.drawImage(filtered, 0, 0);
+  ctx.restore();
+
+  const blob = await canvasBlob(canvas, mime, isPng ? undefined : 0.85);
+  return {
+    data: new Uint8Array(await blob.arrayBuffer()),
+    ext: isPng ? 'png' : 'jpg',
+    mime,
+    frame: { x: box.x + crop.dx, y: box.y + crop.dy, w: crop.dw, h: crop.dh },
+  };
+}

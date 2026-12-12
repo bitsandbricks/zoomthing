@@ -1,0 +1,87 @@
+# ZOOMTHING
+
+Editor y visor local de slide decks (16:9, 1920×1080) para el Taller Alsina:
+templates fijos y opinionados, temas dark/light, tres voces tipográficas e
+imágenes con zoom/pan no destructivo. Sin backend, sin red en runtime:
+las fuentes van empaquetadas en el repo.
+
+El plan completo está en [`development_plan.md`](./development_plan.md).
+Este repo implementa ese plan por hitos.
+
+## Estado
+
+| Hito | Estado |
+| --- | --- |
+| **M0** Scaffold, modelo, render escalado, spike ODP | ✅ Implementado (ver nota sobre Google Slides abajo) |
+| **M1** Diez templates, temas, voces, autoajuste | ✅ Implementado + capturas de verificación |
+| M2 Imágenes: carga, zoom/pan, Fit, filtros, epígrafes | Pendiente (`cropRect` y filtros en canvas ya están; falta la interacción/carga) |
+| M3 Edición completa, i18n, deshacer, autoguardado, `.zoom` | Parcial: hay edición en el lugar, i18n `en`, historial y autoguardado en IndexedDB básicos; faltan portapapeles/listas, partir slide y el archivo `.zoom` |
+| M4 Presentación y transición de zoom | Pendiente |
+| M5 PDF | Pendiente |
+| M6 ODP completo | Pendiente (existe el generador del spike de M0) |
+
+### Nota M0 / Google Slides
+
+Por decisión del usuario (2026-12-12) la prueba manual de importación en
+Google Slides quedó **postergada**: se avanzó a M1 sin pausa. El spike genera
+un `.odp` de una slide por voz (imagen horneada con esquinas redondeadas +
+texto) y su estructura fue verificada automáticamente, pero todavía hay que
+abrirlo en Google Slides y confirmar fuentes/pesos/posiciones/esquinas.
+Queda registrado en [`docs/decisions.md`](./docs/decisions.md) y
+[`docs/m0-odp-notes.md`](./docs/m0-odp-notes.md).
+
+## Desarrollo
+
+Requiere Node 22 (ver `.nvmrc`) y npm. Objetivo: Chrome/Chromium de escritorio.
+
+```bash
+nvm use            # o cualquier Node 22
+npm install
+npm run dev        # http://localhost:5173 (o el puerto que elija Vite)
+```
+
+| Comando | Qué hace |
+| --- | --- |
+| `npm run dev` | Servidor de desarrollo |
+| `npm run build` | Typecheck estricto + build de producción |
+| `npm run typecheck` | Solo chequeo de tipos |
+| `npm test` | Tests unitarios (Vitest): `cropRect`, autoajuste, geometría de templates, modelo/validación |
+| `npm run capture:m1` | Capturas Playwright de cada template × tema × voz en `captures/m1/` (con chequeo de desbordes). Usa el puerto 5174 (`ZOOMTHING_PORT` para cambiarlo) y el Chrome del sistema |
+| `npx playwright test e2e/smoke.spec.ts` | Editor + descarga del ODP de prueba de M0 (`captures/m0-spike.odp`) |
+
+La vista de capturas es solo un arnés de test: `/?fixture=templates&theme=dark&voice=syne&slide=titulo`
+renderiza una slide del deck de prueba fijo ocupando la ventana.
+
+## Arquitectura
+
+Un solo modelo de slide: editor, presentación, PDF y ODP leen la misma
+geometría (`src/design/templates.ts`) y el mismo recorte (`src/layout/cropRect.ts`).
+
+```
+src/
+  model/       tipos (§4), validación, migraciones, factory
+  design/      tokens 1920×1080, temas, voces, templates, @font-face
+  layout/      cropRect, medición/wrap de texto, autoajuste
+  render/      Slide (único renderer), escalado, filtros en canvas
+  editor/      UI mínima M0/M1 + store Zustand con historial
+  present/     M4 (pendiente)
+  i18n/        claves en inglés (en.json es el único idioma en v1)
+  storage/     IndexedDB (idb) + registro de blobs de imágenes
+  fixtures/    assets sintéticos y deck de prueba fijo (§13)
+  export/pdf/  M5 (pendiente)
+  export/odp/  generador ODP: bake de imágenes + XML/zip, spike M0
+```
+
+## Fuentes
+
+TTF **estáticos** OFL en `public/fonts/` (sin dependencia de red). Como varias
+familias se publican como fuente variable, cada peso se instanció localmente
+con `fontTools` desde el repo oficial `google/fonts` (ver
+[`docs/decisions.md`](./docs/decisions.md)): Syne 800, Instrument Serif 400,
+Space Grotesk 700, Inter 400/500/600 (UI + texto), Newsreader 400 (opsz 36),
+JetBrains Mono 400. Licencias en `public/fonts/licenses/`.
+
+## Decisiones
+
+Las decisiones confirmadas, los defaults adoptados ante ambigüedades del plan
+y las desviaciones aceptadas están en [`docs/decisions.md`](./docs/decisions.md).

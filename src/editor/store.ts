@@ -1,0 +1,184 @@
+import { create } from 'zustand';
+import { createDeck, createSlide, newId, withTemplate } from '../model/factory';
+import type { Deck, Slide, TemplateId, TextField, Theme, Voice } from '../model/types';
+import { getAssetBlob, listDecks } from '../storage/db';
+import { assetUrlsRecord, registerAssetBlob } from '../storage/assetRegistry';
+
+const HISTORY_LIMIT = 100;
+
+interface EditorState {
+  deck: Deck;
+  selectedSlideId: string;
+  assetUrls: Record<string, string>;
+  past: Deck[];
+  future: Deck[];
+  ready: boolean;
+  init: () => Promise<void>;
+  newDeck: () => void;
+  selectSlide: (id: string) => void;
+  setDeckTitle: (title: string) => void;
+  setTheme: (theme: Theme) => void;
+  setVoice: (voice: Voice) => void;
+  updateSlideText: (slideId: string, field: TextField, value: string) => void;
+  changeTemplate: (slideId: string, template: TemplateId) => void;
+  setAnchor: (slideId: string, anchor: Slide['anchor']) => void;
+  setSwapped: (slideId: string, swapped: boolean) => void;
+  setSectionStyle: (slideId: string, style: Slide['sectionStyle']) => void;
+  addSlide: () => void;
+  duplicateSlide: (slideId: string) => void;
+  deleteSlide: (slideId: string) => void;
+  moveSlide: (from: number, to: number) => void;
+  undo: () => void;
+  redo: () => void;
+}
+
+function replaceSlide(deck: Deck, slideId: string, next: Slide): Deck {
+  return { ...deck, slides: deck.slides.map((s) => (s.id === slideId ? next : s)) };
+}
+
+export const useEditorStore = create<EditorState>()((set, get) => {
+  const commit = (next: Deck) => {
+    const { deck, selectedSlideId } = get();
+    const selected = next.slides.some((s) => s.id === selectedSlideId)
+      ? selectedSlideId
+      : (next.slides[0]?.id ?? '');
+    set({
+      deck: next,
+      selectedSlideId: selected,
+      past: [...get().past.slice(-(HISTORY_LIMIT - 1)), deck],
+      future: [],
+    });
+  };
+
+  const patchSlide = (slideId: string, patch: (s: Slide) => Slide) => {
+    const { deck } = get();
+    const slide = deck.slides.find((s) => s.id === slideId);
+    if (!slide) return;
+    commit(replaceSlide(deck, slideId, patch(slide)));
+  };
+
+  return {
+    deck: createDeck(),
+    selectedSlideId: '',
+    assetUrls: {},
+    past: [],
+    future: [],
+    ready: false,
+
+    init: async () => {
+      try {
+        const stored = await listDecks();
+        const first = stored[0];
+        if (first) {
+          const deck = first.deck;
+          for (const assetId of Object.keys(deck.assets)) {
+            const blob = await getAssetBlob(assetId);
+            if (blob) registerAssetBlob(assetId, blob);
+          }
+          set({
+            deck,
+            selectedSlideId: deck.slides[0]?.id ?? '',
+            assetUrls: assetUrlsRecord(Object.keys(deck.assets)),
+            past: [],
+            future: [],
+            ready: true,
+          });
+          return;
+        }
+      } catch {
+        // IndexedDB unavailable: fall through to an in-memory deck.
+      }
+      const deck = createDeck();
+      set({ deck, selectedSlideId: deck.slides[0]!.id, assetUrls: {}, past: [], future: [], ready: true });
+    },
+
+    newDeck: () => {
+      const deck = createDeck();
+      set({ deck, selectedSlideId: deck.slides[0]!.id, assetUrls: {}, past: [], future: [] });
+    },
+
+    selectSlide: (id) => set({ selectedSlideId: id }),
+
+    setDeckTitle: (title) => commit({ ...get().deck, title }),
+    setTheme: (theme) => commit({ ...get().deck, theme }),
+    setVoice: (voice) => commit({ ...get().deck, voice }),
+
+    updateSlideText: (slideId, field, value) =>
+      patchSlide(slideId, (s) => ({ ...s, texts: { ...s.texts, [field]: value } })),
+
+    changeTemplate: (slideId, template) => patchSlide(slideId, (s) => withTemplate(s, template)),
+    setAnchor: (slideId, anchor) => patchSlide(slideId, (s) => ({ ...s, anchor })),
+    setSwapped: (slideId, swapped) => patchSlide(slideId, (s) => ({ ...s, swapped })),
+    setSectionStyle: (slideId, style) => patchSlide(slideId, (s) => ({ ...s, sectionStyle: style })),
+
+    addSlide: () => {
+      const { deck, selectedSlideId } = get();
+      const slide = createSlide('titulo');
+      const at = deck.slides.findIndex((s) => s.id === selectedSlideId);
+      const slides = [...deck.slides];
+      slides.splice(at >= 0 ? at + 1 : slides.length, 0, slide);
+      commit({ ...deck, slides });
+      set({ selectedSlideId: slide.id });
+    },
+
+    duplicateSlide: (slideId) => {
+      const { deck } = get();
+      const at = deck.slides.findIndex((s) => s.id === slideId);
+      if (at < 0) return;
+      const copy: Slide = { ...structuredClone(deck.slides[at]!), id: newId() };
+      const slides = [...deck.slides];
+      slides.splice(at + 1, 0, copy);
+      commit({ ...deck, slides });
+      set({ selectedSlideId: copy.id });
+    },
+
+    deleteSlide: (slideId) => {
+      const { deck, selectedSlideId } = get();
+      const at = deck.slides.findIndex((s) => s.id === slideId);
+      if (at < 0) return;
+      let slides = deck.slides.filter((s) => s.id !== slideId);
+      if (!slides.length) slides = [createSlide('titulo')];
+      commit({ ...deck, slides });
+      if (selectedSlideId === slideId) {
+        set({ selectedSlideId: slides[Math.min(at, slides.length - 1)]!.id });
+      }
+    },
+
+    moveSlide: (from, to) => {
+      const { deck } = get();
+      if (from === to || from < 0 || to < 0 || from >= deck.slides.length || to >= deck.slides.length) return;
+      const slides = [...deck.slides];
+      const [moved] = slides.splice(from, 1);
+      slides.splice(to, 0, moved!);
+      commit({ ...deck, slides });
+    },
+
+    undo: () => {
+      const { deck, past, future, selectedSlideId } = get();
+      const prev = past[past.length - 1];
+      if (!prev) return;
+      set({
+        deck: prev,
+        past: past.slice(0, -1),
+        future: [deck, ...future],
+        selectedSlideId: prev.slides.some((s) => s.id === selectedSlideId)
+          ? selectedSlideId
+          : (prev.slides[0]?.id ?? ''),
+      });
+    },
+
+    redo: () => {
+      const { deck, past, future, selectedSlideId } = get();
+      const next = future[0];
+      if (!next) return;
+      set({
+        deck: next,
+        past: [...past, deck],
+        future: future.slice(1),
+        selectedSlideId: next.slides.some((s) => s.id === selectedSlideId)
+          ? selectedSlideId
+          : (next.slides[0]?.id ?? ''),
+      });
+    },
+  };
+});

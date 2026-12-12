@@ -1,0 +1,56 @@
+{
+  "app": {
+    "name": "ZOOMTHING"
+  },
+  "editor": {
+    "loading": "Loading…",
+    "deckTitle": "Deck title",
+    "theme": "Theme",
+    "voice": "Voice",
+    "template": "Template",
+    "anchor": "Anchor",
+    "sectionStyle": "Section style",
+    "swap": "Swap",
+    "newSlide": "New slide",
+    "duplicateSlide": "Duplicate slide",
+    "deleteSlide": "Delete slide",
+    "undo": "Undo",
+    "redo": "Redo",
+    "newDeck": "New deck",
+    "exportTestOdp": "Export test ODP",
+    "addText": "Add text",
+    "addTitle": "Add a title",
+    "addBody": "Add text",
+    "textOverflow": "Text doesn't fit"
+  },
+  "themes": {
+    "dark": "Dark",
+    "light": "Light"
+  },
+  "voices": {
+    "syne": "Syne",
+    "instrument": "Instrument Serif",
+    "grotesk": "Space Grotesk"
+  },
+  "anchors": {
+    "top": "Top",
+    "middle": "Middle",
+    "bottom": "Bottom"
+  },
+  "sectionStyles": {
+    "inverted": "Inverted",
+    "accent": "Accent"
+  },
+  "templates": {
+    "title": "Title",
+    "fullImage": "Full image",
+    "imagePairHorizontal": "Image pair · Horizontal",
+    "imagePairVertical": "Image pair · Vertical",
+    "imageTextHorizontal": "Image + text · Horizontal",
+    "imageTextVertical": "Image + text · Vertical",
+    "bigQuote": "Big quote",
+    "bigNumber": "Big number",
+    "code": "Code",
+    "section": "Section"
+  }
+}

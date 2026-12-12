@@ -1,0 +1,68 @@
+# Decisiones y defaults adoptados
+
+Registro de las decisiones tomadas antes de M0/M1 (2026-12-12) y de los
+defaults que se definieron donde el plan es ambiguo. El plan (§1) pide
+preguntar ante ambigüedades; el usuario eligió para este alcance
+«proponé y documentá»: cada default de abajo puede revertirse en un commit.
+
+## Decisiones del usuario
+
+1. **Runtime:** Node 22 (`.nvmrc`) + npm, versiones fijadas en `package-lock.json`.
+2. **Ritmo de hitos:** se avanza de M0 a M1 **sin pausa**, sin esperar la
+   importación manual en Google Slides.
+3. **Prueba en Google Slides postergada:** el criterio de aceptación original
+   de M0 exigía importar el spike en Google Slides (¿Syne 800 llega como 700?).
+   Queda como riesgo abierto; ver `docs/m0-odp-notes.md`. No se cambia el peso
+   de Syne ni se rasterizan títulos sin volver a consultar (§12 del plan).
+4. **Fuentes:** descargar estáticas oficiales de `google/fonts` (estáticas
+   cuando existen; instanciadas desde la variable con `fontTools` cuando no):
+   Syne 800 (`wght=800`), Space Grotesk 700, Inter 400/500/600 (`opsz=14`),
+   Newsreader 400 (`opsz=36`, peso de texto), JetBrains Mono 400 e Instrument
+   Serif 400 (ya estática). Sin itálicas. Nunca sintetizar pesos (§5).
+5. **Git:** repo inicializado con remote
+   `https://github.com/bitsandbricks/zoomthing.git`.
+6. **Assets de prueba:** sintéticos generados (`src/fixtures/`), sin datos
+   personales; incluye foto vertical y gráfico con transparencia en modo Fit.
+
+## Defaults ante ambigüedades
+
+### Deck nuevo y mapeo de textos
+
+- Deck nuevo: tema `dark`, voz `syne`, una slide `titulo` vacía.
+- `titulo`: `title` (display) + `body` (bajada 36px), apilados en el bloque anclado.
+- `imagen-texto-h/v`: `title` (display) + `body` (36px) apilados en la caja de texto.
+- `frase`: `title` (display) + `source` (atribución, 36px texto).
+- `dato`: `title` (número display) + `body` (contexto 36px) + `source` (fuente, 24px mono).
+- `codigo`: `title` (display 56–72) + `code` (mono, tamaño único buscado entre 28–40).
+- `seccion`: `title` (display, anclado abajo).
+- Templates de imagen: sin textos; epígrafe y crédito viven en `ImageSlot`.
+
+### Texto y layout
+
+- Interlineados: display según voz (Syne 1.05, Instrument Serif 1.12,
+  Space Grotesk 1.05); texto chico 1.25; etiquetas 1.3; código 1.4.
+- El aviso de desborde en el editor es un chip + contorno discontinuo
+  (solo en modo edición; nunca en presentación/impresión).
+  La acción «partir la slide» (§7) se implementa en M3.
+- Filtros: blanco y negro = luminancia Rec.709; duotono = luminancia mapeada
+  del acento oscurecido (×0.45 hacia negro) a blanco. En M1 la vista previa
+  del editor usa aproximaciones CSS (`grayscale` + mezcla de color);
+  la función en canvas compartida (`render/applyFilter.ts`) ya se usa al
+  hornear para ODP y pasa a ser la vista previa en M2.
+
+### Editor / estado / persistencia
+
+- Fuente de la UI: Inter 400/500/600 (solo interfaz; no es una voz de slide).
+- Selector de template: 10 entradas; las variantes horizontales/verticales se
+  distinguen en la etiqueta i18n (`Image pair · Horizontal`, etc.).
+- IndexedDB con la librería `idb`; autoguardado con debounce de 600ms.
+- Historial: snapshots manuales de `Deck` sobre Zustand (sin librería extra),
+  con tope de 100 pasos. El Deshacer global ignora eventos originados dentro
+  de un texto editable (manda el undo del navegador mientras se escribe).
+
+### ODP (spike M0)
+
+- El generador comparte geometría, `cropRect`, cortes de línea y filtros con
+  el renderer; las imágenes se hornean (JPEG sobre fondo en cover, PNG
+  transparente en Fit) a hasta 1.5× la caja sin superar la resolución fuente.
+- Los epígrafes todavía no se exportan como forma de texto en ODP (pendiente M6).

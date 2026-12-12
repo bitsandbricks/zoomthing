@@ -1,0 +1,34 @@
+# M0 — Spike ODP: notas y verificación pendiente
+
+## Qué genera el spike
+
+`generateSpikeOdp()` (`src/export/odp/spike.ts`) produce un `.odp` con una
+slide por voz (Syne, Instrument Serif, Space Grotesk), cada una con una imagen
+horneada (recorte cover + esquinas redondeadas sobre el fondo) y texto en caja
+editable. Se descarga desde el editor con **Export test ODP**, y el test
+`e2e/smoke.spec.ts` lo deja en `captures/m0-spike.odp`.
+
+Estructura del paquete: `mimetype` primero y sin comprimir,
+`content.xml`, `styles.xml`, `meta.xml`, `META-INF/manifest.xml`, `Pictures/`.
+Página 28 × 15,75 cm; 1 px = 28/1920 cm; fuente en pt = px × 0,4134 (§12).
+
+## Verificación automática ya hecha
+
+- El zip abre, `mimetype` es la primera entrada y está almacenada (sin comprimir).
+- `content.xml` es XML bien formado y referencia Syne, Instrument Serif,
+  Space Grotesk e Inter por nombre con su peso (`fo:font-weight`).
+
+## Pendiente (postergado por decisión del usuario, 2026-12-12)
+
+Importar el spike en **Google Slides** y documentar ahí qué se conserva:
+
+- [ ] ¿Syne **800** llega como 800 o se degrada a 700? (riesgo principal, §12)
+- [ ] Pesos de Space Grotesk 700 e Instrument Serif 400.
+- [ ] Posiciones/tamaños de las cajas (redondeo px→cm) y del título.
+- [ ] Esquinas redondeadas de la imagen horneada y color compuesto en las esquinas.
+- [ ] Fondo de página (rectángulo a sangre completa) e imagen de fondo en tema claro.
+
+Si Syne se degrada, consultar antes de cambiar el peso o rasterizar títulos.
+Recién con esa importación se podrá dar por cumplido el criterio de
+aceptación original de M0; hasta entonces queda como riesgo abierto
+(decisión: avanzar a M1 sin pausa).

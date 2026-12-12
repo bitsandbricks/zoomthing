@@ -1,0 +1,151 @@
+.zt-editor {
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+  background: #181818;
+  color: #ececec;
+  font-family: 'Inter', sans-serif;
+}
+.zt-loading {
+  height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #181818;
+  color: #ececec;
+  font-family: 'Inter', sans-serif;
+}
+.zt-topbar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 14px;
+  border-bottom: 1px solid #2c2c2c;
+  flex-wrap: nowrap;
+  overflow-x: auto;
+}
+.zt-topbar > * {
+  flex: none;
+  white-space: nowrap;
+}
+.zt-brand {
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  font-size: 14px;
+}
+.zt-title-input {
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  color: inherit;
+  font: inherit;
+  font-weight: 500;
+  padding: 6px 8px;
+  width: 150px;
+}
+.zt-title-input:hover,
+.zt-title-input:focus {
+  border-color: #3a3a3a;
+  outline: none;
+  background: #202020;
+}
+.zt-field {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  color: #bdbdbd;
+}
+.zt-field select,
+.zt-btn {
+  background: #242424;
+  color: #ececec;
+  border: 1px solid #3a3a3a;
+  border-radius: 6px;
+  padding: 6px 10px;
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+.zt-btn:hover:not(:disabled),
+.zt-field select:hover {
+  background: #2e2e2e;
+}
+.zt-btn:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+.zt-btn-accent {
+  border-color: #5e849d;
+}
+.zt-check {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  color: #bdbdbd;
+  cursor: pointer;
+}
+.zt-spacer {
+  flex: 1;
+}
+.zt-body {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+}
+.zt-rail {
+  width: 216px;
+  flex: none;
+  overflow-y: auto;
+  padding: 12px;
+  border-right: 1px solid #2c2c2c;
+  background: #141414;
+}
+.zt-thumb {
+  position: relative;
+  margin-bottom: 12px;
+  border: 2px solid transparent;
+  border-radius: 8px;
+  cursor: pointer;
+  overflow: hidden;
+}
+.zt-thumb:hover {
+  border-color: #3a3a3a;
+}
+.zt-thumb-selected {
+  border-color: #5e849d;
+}
+.zt-thumb[data-dragging='true'] {
+  opacity: 0.45;
+}
+.zt-thumb-frame {
+  aspect-ratio: 16 / 9;
+  width: 100%;
+  pointer-events: none;
+  background: #000;
+}
+.zt-thumb-delete {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  width: 26px;
+  height: 26px;
+  border-radius: 999px;
+  border: none;
+  background: rgba(0, 0, 0, 0.72);
+  color: #fff;
+  font-size: 16px;
+  line-height: 1;
+  cursor: pointer;
+  opacity: 0;
+}
+.zt-thumb:hover .zt-thumb-delete {
+  opacity: 1;
+}
+.zt-stage {
+  flex: 1;
+  min-width: 0;
+  padding: 28px;
+  background: #262626;
+}
