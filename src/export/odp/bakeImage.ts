@@ -23,6 +23,21 @@ export interface BakedImage {
   frame: { x: number; y: number; w: number; h: number };
 }
 
+/**
+ * Output pixel size for a baked crop: at most `maxScale`× the on-screen size,
+ * but never more pixels than the source crop (no upscale beyond the original).
+ */
+export function bakedOutputSize(
+  dw: number,
+  dh: number,
+  sw: number,
+  sh: number,
+  maxScale: number,
+): { w: number; h: number; k: number } {
+  const k = Math.min(maxScale, sw / dw, sh / dh);
+  return { w: Math.max(1, Math.round(dw * k)), h: Math.max(1, Math.round(dh * k)), k };
+}
+
 function canvasBlob(canvas: HTMLCanvasElement, mime: string, quality?: number): Promise<Blob> {
   return new Promise((resolve, reject) =>
     canvas.toBlob((b) => (b ? resolve(b) : reject(new Error('canvas.toBlob failed'))), mime, quality),
@@ -45,10 +60,7 @@ export async function bakeImage(
   const iw = img.naturalWidth;
   const ih = img.naturalHeight;
   const crop = cropRect(iw, ih, box.w, box.h, slot.zoom, slot.focusX, slot.focusY, slot.fit);
-  const s = crop.dw / crop.sw;
-  const k = Math.min(opts.maxScale ?? 1.5, s);
-  const w = Math.max(1, Math.round(crop.dw * k));
-  const h = Math.max(1, Math.round(crop.dh * k));
+  const { w, h, k } = bakedOutputSize(crop.dw, crop.dh, crop.sw, crop.sh, opts.maxScale ?? 1.5);
   const isPng = opts.preferPng ?? slot.fit === 'contain';
   const mime = isPng ? 'image/png' : 'image/jpeg';
 

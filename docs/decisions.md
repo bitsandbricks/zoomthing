@@ -130,6 +130,13 @@ preguntar ante ambigüedades; el usuario eligió para este alcance
 - `styles.xml` sigue el esquema ODF: `page-layout` en
   `<office:automatic-styles>` y `master-page` en `<office:master-styles>`
   (verificado con el ODF Validator oficial, sin errores).
+- Pulido tras la primera importación real: pesos pesados como familias con
+  nombre de estilo (`Syne ExtraBold`, `Space Grotesk Bold`) porque el peso
+  numérico solo se perdía en Google Slides; interlineado explícito por
+  párrafo y cajas de texto ajustadas a la altura del contenido (antes el
+  texto largo se desplazaba y desbordaba); y corrección de la escala de
+  horneado (salía con el factor invertido y las imágenes Fit se veían
+  pixeladas en Slides).
 
 ### ODP (spike M0)
 

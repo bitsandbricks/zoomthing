@@ -1,6 +1,6 @@
 import { zipSync } from 'fflate';
 import type { Zippable } from 'fflate';
-import { PX_TO_CM, PX_TO_PT, SMALL_LINE_HEIGHT, SMALL_TEXT_PX, sectionColors, themeColors, LABEL_PX } from '../../design/tokens';
+import { PX_TO_CM, PX_TO_PT, CODE_LINE_HEIGHT, SMALL_LINE_HEIGHT, SMALL_TEXT_PX, sectionColors, themeColors, LABEL_PX } from '../../design/tokens';
 import type { ThemeColors } from '../../design/tokens';
 import { templateDef } from '../../design/templates';
 import type { Box, TextSlotDef } from '../../design/templates';
@@ -37,6 +37,7 @@ interface Para {
   family: string;
   weight: number;
   color: string;
+  lineHeight: number;
   marginTopPx?: number;
   preserve?: boolean;
 }
@@ -64,9 +65,22 @@ function pt(px: number): string {
 function firstFamily(stack: string): string {
   return stack.split(',')[0]!.trim().replace(/^'|'$/g, '');
 }
+/**
+ * Family name exported to ODP. Heavy weights carry their style name
+ * ("Syne ExtraBold", "Space Grotesk Bold"): numeric weights alone made
+ * Google Slides fall back to thinner faces, while named families resolve
+ * to the matching static instance.
+ */
+function exportFamilyName(stack: string, weight: number): string {
+  const base = firstFamily(stack);
+  if (weight >= 900) return `${base} Black`;
+  if (weight >= 800) return `${base} ExtraBold`;
+  if (weight >= 700) return `${base} Bold`;
+  return base;
+}
 /** CSS font-family list entry: names with spaces must be quoted or parsers (Google Slides) read them as separate families. */
-function cssFamily(stack: string): string {
-  return `'${firstFamily(stack)}'`;
+function cssFamily(stack: string, weight = 400): string {
+  return `'${exportFamilyName(stack, weight)}'`;
 }
 function encodeLine(line: string, preserve: boolean): string {
   if (!preserve) return esc(line);
@@ -124,16 +138,17 @@ function paraFor(slot: TextSlotDef, fit: FitResult, voice: VoiceDef, color: stri
   switch (slot.kind) {
     case 'display':
     case 'codeTitle':
-      return { ...base, family: voice.displayFamily, weight: voice.displayWeight };
+      return { ...base, family: voice.displayFamily, weight: voice.displayWeight, lineHeight: voice.displayLineHeight };
     case 'small':
-      return { ...base, family: voice.textFamily, weight: voice.textWeight };
+      return { ...base, family: voice.textFamily, weight: voice.textWeight, lineHeight: SMALL_LINE_HEIGHT };
     case 'label':
+      return { ...base, family: MONO_FAMILY, weight: MONO_WEIGHT, lineHeight: 1.3 };
     case 'code':
-      return { ...base, family: MONO_FAMILY, weight: MONO_WEIGHT };
+      return { ...base, family: MONO_FAMILY, weight: MONO_WEIGHT, lineHeight: CODE_LINE_HEIGHT };
   }
 }
 
-const TEXT_WIDEN = 1.01; // small width margin so Google Slides does not re-wrap (plan §12)
+const TEXT_WIDEN = 1.04; // width margin so importer text insets/wrapping do not re-wrap exported lines (§12)
 
 export async function generateOdp(pages: OdpPageInput[], options: GenerateOdpOptions = {}): Promise<Blob> {
   await ensureFontsLoaded();
@@ -185,7 +200,7 @@ export async function generateOdp(pages: OdpPageInput[], options: GenerateOdpOpt
           box: { x: box.x + 24, y: box.y + box.h - 24 - h, w: Math.min(maxW, textW + 44), h },
           captionFill: true,
           paras: [
-            { lines: fit.lines, size: LABEL_PX, family: MONO_FAMILY, weight: MONO_WEIGHT, color: '#FFFFFF' },
+            { lines: fit.lines, size: LABEL_PX, family: MONO_FAMILY, weight: MONO_WEIGHT, color: '#FFFFFF', lineHeight: 1.3 },
           ],
         });
       }
@@ -229,6 +244,7 @@ export async function generateOdp(pages: OdpPageInput[], options: GenerateOdpOpt
             family: voice.displayFamily,
             weight: voice.displayWeight,
             color: colors.fg,
+            lineHeight: voice.displayLineHeight,
           },
         ];
         if (bodySlot && bodyFit) {
@@ -245,10 +261,17 @@ export async function generateOdp(pages: OdpPageInput[], options: GenerateOdpOpt
         const text = slide.texts[slot.field] ?? '';
         if (!text) continue;
         const fit = fitForSlot(slot, text, voice);
+        const para = paraFor(slot, fit, voice, colors.fg);
         shapes.push({
           type: 'text',
-          box: { ...slot.box, w: Math.min(slot.box.w * TEXT_WIDEN, 1920 - slot.box.x) },
-          paras: [paraFor(slot, fit, voice, colors.fg)],
+          // Frame height shrinks to the actual content: tall boxes made importers
+          // center long text vertically and push it past the slot (overflow).
+          box: {
+            ...slot.box,
+            w: Math.min(slot.box.w * TEXT_WIDEN, 1920 - slot.box.x),
+            h: Math.max(1, para.lines.length * para.size * para.lineHeight),
+          },
+          paras: [para],
         });
       }
     }
@@ -259,14 +282,14 @@ export async function generateOdp(pages: OdpPageInput[], options: GenerateOdpOpt
   const fontFaces = new Map<string, string>(); // decl name -> family name
   const textStyles = new Map<string, { name: string; para: Para }>();
   const bgStyles = new Map<string, string>(); // color -> style name
-  const fontFaceName = (stack: string) => {
-    const family = firstFamily(stack);
+  const fontFaceName = (stack: string, weight = 400) => {
+    const family = exportFamilyName(stack, weight);
     const name = family.replace(/[^A-Za-z0-9_-]/g, '-');
     fontFaces.set(name, family);
     return name;
   };
   const textStyleName = (para: Para) => {
-    const key = `${para.family}|${para.weight}|${para.size}|${para.color}|${para.marginTopPx ?? 0}`;
+    const key = `${para.family}|${para.weight}|${para.size}|${para.color}|${para.lineHeight}|${para.marginTopPx ?? 0}`;
     let entry = textStyles.get(key);
     if (!entry) {
       entry = { name: `T${textStyles.size}`, para };
@@ -300,16 +323,16 @@ export async function generateOdp(pages: OdpPageInput[], options: GenerateOdpOpt
         `<style:style style:name="${name}" style:family="graphic"><style:graphic-properties draw:fill="solid" draw:fill-color="${esc(color)}" draw:stroke="none"/></style:style>`,
     ),
     ...[...textStyles.values()].map(({ name, para }) => {
-      const margin = para.marginTopPx
-        ? `<style:paragraph-properties fo:margin-top="${pt(para.marginTopPx)}"/>`
-        : '';
-      const family = cssFamily(para.family);
-      const decl = fontFaceName(para.family);
+      const marginTop = para.marginTopPx ? ` fo:margin-top="${pt(para.marginTopPx)}"` : '';
+      // Explicit line-height: without it importers substitute ~1.2 and long text overflows.
+      const paraProps = `<style:paragraph-properties fo:line-height="${Math.round(para.lineHeight * 100)}%"${marginTop}/>`;
+      const family = cssFamily(para.family, para.weight);
+      const decl = fontFaceName(para.family, para.weight);
       return (
         // Paragraph style: these styles are referenced from <text:p>, which expects
         // paragraph styles. Using family="text" (character styles) made importers
         // (LibreOffice, Google Slides) drop the fonts entirely.
-        `<style:style style:name="${name}" style:family="paragraph">${margin}` +
+        `<style:style style:name="${name}" style:family="paragraph">${paraProps}` +
         `<style:text-properties style:font-name="${esc(decl)}" fo:font-family="${esc(family)}" fo:font-size="${pt(para.size)}" fo:font-weight="${para.weight}" fo:color="${esc(para.color)}"/></style:style>`
       );
     }),
