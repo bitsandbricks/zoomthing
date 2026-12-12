@@ -16,7 +16,7 @@ preguntar ante ambigüedades; el usuario eligió para este alcance
    de Syne ni se rasterizan títulos sin volver a consultar (§12 del plan).
 4. **Fuentes:** descargar estáticas oficiales de `google/fonts` (estáticas
    cuando existen; instanciadas desde la variable con `fontTools` cuando no):
-   Syne 800 (`wght=800`), Space Grotesk 700, Inter 400/500/600 (`opsz=14`),
+   Syne 800 (`wght=800`), Space Grotesk 700, Manrope 400/500/600,
    Newsreader 400 (`opsz=36`, peso de texto), JetBrains Mono 400 e Instrument
    Serif 400 (ya estática). Sin itálicas. Nunca sintetizar pesos (§5).
 5. **Git:** repo inicializado con remote
@@ -52,7 +52,9 @@ preguntar ante ambigüedades; el usuario eligió para este alcance
 
 ### Editor / estado / persistencia
 
-- Fuente de la UI: Inter 400/500/600 (solo interfaz; no es una voz de slide).
+- Fuente de la UI: Manrope 400/500/600 (solo interfaz; no es una voz de slide).
+  Manrope reemplazó a Inter también como texto de las voces `syne` e
+  `instrument` por decisión del usuario (post-M6).
 - Selector de template: 10 entradas; las variantes horizontales/verticales se
   distinguen en la etiqueta i18n (`Image pair · Horizontal`, etc.).
 - IndexedDB con la librería `idb`; autoguardado con debounce de 600ms.

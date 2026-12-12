@@ -12,7 +12,7 @@ export async function ensureFontsLoaded(): Promise<void> {
     ]),
   );
   const mono = document.fonts.load(`${MONO_WEIGHT} 36px ${MONO_FAMILY}`);
-  const ui = Promise.all([400, 500, 600].map((w) => document.fonts.load(`${w} 16px 'Inter', sans-serif`)));
+  const ui = Promise.all([400, 500, 600].map((w) => document.fonts.load(`${w} 16px 'Manrope', sans-serif`)));
   await Promise.allSettled([loads, mono, ui, document.fonts.ready]);
 }
 

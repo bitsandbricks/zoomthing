@@ -17,7 +17,7 @@ Página 28 × 15,75 cm; 1 px = 28/1920 cm; fuente en pt = px × 0,4134 (§12).
 
 - El zip abre, `mimetype` es la primera entrada y está almacenada (sin comprimir).
 - `content.xml` es XML bien formado y referencia Syne, Instrument Serif,
-  Space Grotesk e Inter por nombre con su peso (`fo:font-weight`).
+  Space Grotesk y Manrope por nombre con su peso (`fo:font-weight`).
 - **Fix de fuentes (2026-12-12):** la primera importación en Google Slides
   perdió todas las fuentes (las imágenes redondeadas sí funcionaron). Causa:
   los estilos de texto se declaraban `style:family="text"` aplicándose a

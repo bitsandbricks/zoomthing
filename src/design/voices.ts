@@ -12,14 +12,14 @@ export const VOICES: Record<Voice, VoiceDef> = {
   syne: {
     displayFamily: "'Syne', sans-serif",
     displayWeight: 800,
-    textFamily: "'Inter', sans-serif",
+    textFamily: "'Manrope', sans-serif",
     textWeight: 400,
     displayLineHeight: 1.05,
   },
   instrument: {
     displayFamily: "'Instrument Serif', Georgia, serif",
     displayWeight: 400,
-    textFamily: "'Inter', sans-serif",
+    textFamily: "'Manrope', sans-serif",
     textWeight: 400,
     displayLineHeight: 1.12,
   },

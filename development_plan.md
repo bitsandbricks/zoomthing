@@ -109,8 +109,8 @@ El acento es el único color adicional y es opcional. Usa el valor del tema efec
 
 | Voz | Display | Texto |
 | --- | --- | --- |
-| `syne` | Syne 800 | Inter 400 |
-| `instrument` | Instrument Serif 400 | Inter 400 |
+| `syne` | Syne 800 | Manrope 400 |
+| `instrument` | Instrument Serif 400 | Manrope 400 |
 | `grotesk` | Space Grotesk 700 | Newsreader 400 |
 
 Código, epígrafes y fuentes de datos usan JetBrains Mono. Instrument Serif no tiene negrita: nunca sintetizar pesos.
@@ -228,7 +228,7 @@ Generarlo directamente (XML + zip). El destino es la importación en **Google Sl
 
 - Paquete: `mimetype` como primera entrada y sin comprimir, `content.xml`, `styles.xml`, `meta.xml`, `META-INF/manifest.xml`, `Pictures/`.
 - Página de 28 × 15,75 cm. Conversión: 1 px = 28/1920 cm; tamaño de fuente en pt = px × 0,4134.
-- Fuentes: no embeberlas. Referenciarlas por su nombre en Google Fonts (`Syne`, `Inter`, etc.) con `fo:font-family` y `fo:font-weight`. Google Slides [ignora las fuentes embebidas](https://help.gamma.app/en/articles/8022861-what-s-the-easiest-way-to-export-my-gamma) (documentado para PPTX; verificar con ODP).
+- Fuentes: no embeberlas. Referenciarlas por su nombre en Google Fonts (`Syne`, `Manrope`, etc.) con `fo:font-family` y `fo:font-weight`. Google Slides [ignora las fuentes embebidas](https://help.gamma.app/en/articles/8022861-what-s-the-easiest-way-to-export-my-gamma) (documentado para PPTX; verificar con ODP).
 - Riesgo a probar en M0: que Syne 800 llegue como 700. Si pasa, consultar antes de cambiar de peso o de rasterizar títulos.
 - Imágenes horneadas con recorte, filtro y esquinas redondeadas. Fotos en JPEG, con las esquinas compuestas sobre el color de fondo de la slide; gráficos y capturas en PNG con transparencia.
 - Peso: Google Slides convierte [hasta 100 MB](https://support.google.com/drive/answer/37603). Recortar a no más de 1,5× la caja; si aun así se excede, bajar la resolución y avisar.

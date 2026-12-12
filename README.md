@@ -84,7 +84,7 @@ TTF **estáticos** OFL en `public/fonts/` (sin dependencia de red). Como varias
 familias se publican como fuente variable, cada peso se instanció localmente
 con `fontTools` desde el repo oficial `google/fonts` (ver
 [`docs/decisions.md`](./docs/decisions.md)): Syne 800, Instrument Serif 400,
-Space Grotesk 700, Inter 400/500/600 (UI + texto), Newsreader 400 (opsz 36),
+Space Grotesk 700, Manrope 400/500/600 (UI + texto), Newsreader 400 (opsz 36),
 JetBrains Mono 400. Licencias en `public/fonts/licenses/`.
 
 ## Decisiones
