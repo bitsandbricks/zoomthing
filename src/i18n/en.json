@@ -30,7 +30,12 @@
     "saveZoom": "Save .zoom",
     "newSlideShortcut": "New slide (Alt+N)",
     "duplicateSlideShortcut": "Duplicate slide (Ctrl+D)",
-    "slides": "slides"
+    "slides": "slides",
+    "present": "Present"
+  },
+  "present": {
+    "exit": "Exit presentation",
+    "exitHint": "Esc to exit"
   },
   "zoom": {
     "invalidFile": "That file is not a valid .zoom deck.",

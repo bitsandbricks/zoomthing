@@ -92,6 +92,18 @@ preguntar ante ambigüedades; el usuario eligió para este alcance
   inválido muestra error y no pisa el deck actual. Cambiar de deck (nuevo,
   reciente o `.zoom`) primero fuerza el autoguardado del saliente.
 
+### Presentación (M4)
+
+- Entrada con el botón Present o `F5` / `Ctrl+Shift+Enter`; pantalla completa
+  con fallback a ventana si el navegador la niega. Salir del fullscreen con
+  Esc cierra también la presentación (el Esc del navegador no llega a la página).
+- En presentación la rueda/pinch hace zoom en vivo directamente sobre la
+  imagen (sin modo previo) y arrastrar panea; nada de eso se guarda. La tecla
+  `0` descarta el zoom en vivo y vuelve al encuadre guardado de la slide.
+- Transición de zoom (§10): interpola desde el encuadre efectivo (incluido el
+  zoom en vivo) al guardado destino, 600ms ease-in-out, zoom en escala
+  logarítmica; solo si template, imágenes y Fit coinciden.
+
 ### ODP (spike M0)
 
 - El generador comparte geometría, `cropRect`, cortes de línea y filtros con

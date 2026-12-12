@@ -21,6 +21,8 @@ export interface ImageBoxProps {
   filteredUrl?: string;
   colors: ThemeColors;
   editable?: boolean;
+  /** Presentation mode: wheel/drag zoom live without any editing UI, never persisted by this component. */
+  interactiveZoom?: boolean;
   busy?: boolean;
   zoomActive?: boolean;
   framingOverride?: Framing | null;
@@ -46,6 +48,7 @@ export function ImageBox(props: ImageBoxProps) {
     filteredUrl,
     colors,
     editable = false,
+    interactiveZoom = false,
     busy = false,
     zoomActive = false,
     framingOverride,
@@ -117,8 +120,10 @@ export function ImageBox(props: ImageBoxProps) {
   const dropHandlers = { onDragEnter, onDragOver, onDragLeave, onDrop };
 
   // Wheel / trackpad pinch zoom (native listener so preventDefault works against page zoom).
+  // Active in the editor's zoom mode, and directly (no mode) in presentation.
   useEffect(() => {
-    if (!editable || !zoomActive || !slot || !assetWidth || !assetHeight) return;
+    if (!slot || !assetWidth || !assetHeight) return;
+    if (!((editable && zoomActive) || interactiveZoom)) return;
     const el = rootRef.current;
     if (!el) return;
     const onWheel = (e: WheelEvent) => {
@@ -142,10 +147,10 @@ export function ImageBox(props: ImageBoxProps) {
     };
     el.addEventListener('wheel', onWheel, { passive: false });
     return () => el.removeEventListener('wheel', onWheel);
-  }, [editable, zoomActive, slot, assetWidth, assetHeight, box, framingOverride, onFramingOverrideChange]);
+  }, [editable, zoomActive, interactiveZoom, slot, assetWidth, assetHeight, box, framingOverride, onFramingOverrideChange]);
 
   const onPointerDown = (e: ReactPointerEvent) => {
-    if (!editable || !zoomActive || !slot) return;
+    if (!slot || !((editable && zoomActive) || interactiveZoom)) return;
     panStart.current = { x: e.clientX, y: e.clientY, framing: effective };
     setDragging(true);
     rootRef.current?.setPointerCapture(e.pointerId);
@@ -259,7 +264,7 @@ export function ImageBox(props: ImageBoxProps) {
       data-filter={slot.filter}
       style={{
         ...shell,
-        cursor: zoomActive ? (dragging ? 'grabbing' : 'grab') : undefined,
+        cursor: zoomActive || interactiveZoom ? (dragging ? 'grabbing' : 'grab') : undefined,
         touchAction: zoomActive ? 'none' : undefined,
       }}
       onMouseEnter={() => onHoverChange?.(true)}
@@ -269,9 +274,14 @@ export function ImageBox(props: ImageBoxProps) {
       onPointerUp={endPan}
       onPointerCancel={endPan}
       onDoubleClick={(e) => {
-        if (!editable || !zoomActive) return;
+        if (!((editable && zoomActive) || interactiveZoom)) return;
         e.preventDefault();
-        onFramingOverrideChange?.(resetFraming());
+        // Editor zoom mode resets to zoom 1/center (plan §8); presentation restores stored framing.
+        if (interactiveZoom && !editable) {
+          onFramingOverrideChange?.({ zoom: slot.zoom, focusX: slot.focusX, focusY: slot.focusY });
+        } else {
+          onFramingOverrideChange?.(resetFraming());
+        }
       }}
       {...dropHandlers}
     >

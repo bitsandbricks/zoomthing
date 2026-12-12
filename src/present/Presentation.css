@@ -1,0 +1,27 @@
+.zt-present {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  background: #000000;
+  overflow: hidden;
+}
+.zt-present-exit {
+  position: absolute;
+  top: 18px;
+  right: 18px;
+  z-index: 110;
+  background: rgba(0, 0, 0, 0.72);
+  color: #ffffff;
+  border: 1px solid rgba(255, 255, 255, 0.35);
+  border-radius: 999px;
+  font-family: 'JetBrains Mono', ui-monospace, monospace;
+  font-size: 14px;
+  padding: 9px 18px;
+  cursor: pointer;
+  opacity: 0;
+  transition: opacity 150ms ease;
+}
+.zt-present:hover .zt-present-exit,
+.zt-present-exit:focus-visible {
+  opacity: 1;
+}

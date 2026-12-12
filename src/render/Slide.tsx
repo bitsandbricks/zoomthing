@@ -35,6 +35,10 @@ export interface SlideProps {
   onImageHover?: (slotIndex: number | null) => void;
   busySlots?: Record<number, boolean>;
   onSplitSlide?: () => void;
+  /** Presentation: live zoom/pan overrides keyed by slot index, never written to the deck. */
+  presentInteractive?: boolean;
+  liveFraming?: Record<number, Framing>;
+  onLiveFramingChange?: (index: number, framing: Framing) => void;
 }
 
 function EditableText(props: {
@@ -110,6 +114,9 @@ export function Slide({
   onImageHover,
   busySlots = {},
   onSplitSlide,
+  presentInteractive = false,
+  liveFraming,
+  onLiveFramingChange,
 }: SlideProps) {
   const { t } = useTranslation();
   const fontsReady = useFontsReady();
@@ -464,8 +471,14 @@ export function Slide({
             editable={editable}
             busy={busySlots[i] ?? false}
             zoomActive={editable && zoomIndex === i}
-            framingOverride={zoomIndex === i ? framingOverride : null}
-            onFramingOverrideChange={setFramingOverride}
+            interactiveZoom={presentInteractive}
+            framingOverride={
+              editable && zoomIndex === i ? framingOverride : (liveFraming?.[i] ?? null)
+            }
+            onFramingOverrideChange={(f) => {
+              if (editable && zoomIndex === i) setFramingOverride(f);
+              else onLiveFramingChange?.(i, f);
+            }}
             onZoomToggle={(active) => toggleZoom(i, active)}
             onSlotChange={(patch) => onImageSlotChange?.(i, patch)}
             onFilesDropped={editable ? (files) => onFilesDropped?.(i, files) : undefined}

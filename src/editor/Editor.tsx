@@ -17,6 +17,7 @@ import { parsePastedList } from './pasteList';
 import { useEditorStore } from './store';
 import type { ImageAssignment } from './store';
 import { useFilteredImageUrls } from './useFilteredImageUrls';
+import { Presentation } from '../present/Presentation';
 import './Editor.css';
 
 const THEMES: Theme[] = ['dark', 'light'];
@@ -47,6 +48,7 @@ export function Editor() {
   const [imageError, setImageError] = useState<string | null>(null);
   const [hoverSlot, setHoverSlot] = useState<number | null>(null);
   const [zoomBusy, setZoomBusy] = useState(false);
+  const [presenting, setPresenting] = useState(false);
   const [recentOpen, setRecentOpen] = useState(false);
   const [recents, setRecents] = useState<StoredDeck[]>([]);
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -196,6 +198,11 @@ export function Editor() {
   // Slide shortcuts (outside text editing): Alt+N new slide, Ctrl+D duplicate.
   useEffect(() => {
     const onShortcuts = (e: KeyboardEvent) => {
+      if (e.key === 'F5' || ((e.ctrlKey || e.metaKey) && e.shiftKey && e.key === 'Enter')) {
+        e.preventDefault();
+        setPresenting(true);
+        return;
+      }
       // Unlike typing shortcuts, these don't produce text, so they also work while
       // slide text is focused (only real form fields are excluded).
       const target = e.target as HTMLElement | null;
@@ -306,6 +313,17 @@ export function Editor() {
 
   const st = useEditorStore.getState;
 
+  if (presenting) {
+    return (
+      <Presentation
+        deck={deck}
+        assetUrls={assetUrls}
+        filteredUrls={filteredUrls}
+        onExit={() => setPresenting(false)}
+      />
+    );
+  }
+
   return (
     <div className="zt-editor">
       <header className="zt-topbar">
@@ -395,6 +413,9 @@ export function Editor() {
             {t('editor.swap')}
           </label>
         )}
+        <button type="button" className="zt-btn zt-btn-accent" title="F5" onClick={() => setPresenting(true)}>
+          {t('editor.present')}
+        </button>
         <span className="zt-spacer" />
         <button type="button" className="zt-btn" title={t('editor.newSlideShortcut')} onClick={() => st().addSlide()}>
           {t('editor.newSlide')}

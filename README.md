@@ -16,7 +16,7 @@ Este repo implementa ese plan por hitos.
 | **M1** Diez templates, temas, voces, autoajuste | ✅ Implementado + capturas de verificación |
 | **M2** Imágenes: carga, zoom/pan, Fit, filtros, epígrafes | ✅ Implementado (drop/browse/paste, optimización MozJPEG/Oxipng, persistencia en IndexedDB) |
 | **M3** Edición completa, i18n, deshacer, autoguardado, `.zoom` | ✅ Implementado (round-trip `.zoom` verificado, recientes, listas al pegar, partir slide, atajos) |
-| M4 Presentación y transición de zoom | Pendiente |
+| **M4** Presentación y transición de zoom | ✅ Implementado (pantalla completa, teclado, zoom en vivo descartable, transición 600ms) |
 | M5 PDF | Pendiente |
 | M6 ODP completo | Pendiente (existe el generador del spike de M0) |
 
@@ -50,6 +50,7 @@ npm run dev        # http://localhost:5173 (o el puerto que elija Vite)
 | `npx playwright test e2e/smoke.spec.ts` | Editor + descarga del ODP de prueba de M0 (`captures/m0-spike.odp`) |
 | `npx playwright test e2e/images.spec.ts` | Carga de imágenes M2: browse/drop/paste, persistencia, filtros, epígrafes y zoom |
 | `npx playwright test e2e/editing.spec.ts` | Edición M3: round-trip `.zoom`, recientes, paste de listas, partir slide, atajos |
+| `npx playwright test e2e/presentation.spec.ts` | Presentación M4: teclado-only, transición de zoom, zoom en vivo no persistido, F5/Esc |
 
 La vista de capturas es solo un arnés de test: `/?fixture=templates&theme=dark&voice=syne&slide=titulo`
 renderiza una slide del deck de prueba fijo ocupando la ventana.
