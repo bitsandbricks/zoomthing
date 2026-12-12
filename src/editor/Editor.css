@@ -106,6 +106,25 @@
   padding: 12px;
   border-right: 1px solid #2c2c2c;
   background: #141414;
+  scrollbar-width: thin;
+  scrollbar-color: #3d3d3d transparent;
+}
+.zt-rail::-webkit-scrollbar,
+.zt-recent-panel::-webkit-scrollbar {
+  width: 8px;
+}
+.zt-rail::-webkit-scrollbar-track,
+.zt-recent-panel::-webkit-scrollbar-track {
+  background: transparent;
+}
+.zt-rail::-webkit-scrollbar-thumb,
+.zt-recent-panel::-webkit-scrollbar-thumb {
+  background: #3d3d3d;
+  border-radius: 999px;
+}
+.zt-rail::-webkit-scrollbar-thumb:hover,
+.zt-recent-panel::-webkit-scrollbar-thumb:hover {
+  background: #5e849d;
 }
 .zt-thumb {
   position: relative;
@@ -168,6 +187,8 @@
   border-radius: 10px;
   box-shadow: 0 14px 40px rgba(0, 0, 0, 0.55);
   padding: 10px;
+  scrollbar-width: thin;
+  scrollbar-color: #3d3d3d transparent;
 }
 .zt-recent-heading {
   font-weight: 600;
