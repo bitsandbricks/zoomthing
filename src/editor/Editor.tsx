@@ -502,10 +502,6 @@ export function Editor() {
             {t('editor.swap')}
           </label>
         )}
-        <button type="button" className="zt-btn zt-btn-accent" title="F5" onClick={() => setPresenting(true)}>
-          {t('editor.present')}
-        </button>
-        <span className="zt-spacer" />
         <button
           type="button"
           className="zt-btn"
@@ -514,6 +510,10 @@ export function Editor() {
           onClick={() => st().addSlide()}
         >
           +
+        </button>
+        <span className="zt-spacer" />
+        <button type="button" className="zt-btn zt-btn-accent" title="F5" onClick={() => setPresenting(true)}>
+          {t('editor.present')}
         </button>
         <button
           type="button"
