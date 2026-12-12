@@ -13,7 +13,8 @@ test('editor loads and the current deck exports to ODP with expected structure',
   await page.keyboard.press('Escape'); // blur commits the text to the model
 
   const downloadPromise = page.waitForEvent('download');
-  await page.getByRole('button', { name: 'ODP' }).click();
+  await page.getByRole('button', { name: 'Save', exact: true }).click();
+  await page.getByRole('menuitem', { name: 'ODP', exact: true }).click();
   const download = await downloadPromise;
   expect(download.suggestedFilename()).toBe('untitled-deck.odp');
 

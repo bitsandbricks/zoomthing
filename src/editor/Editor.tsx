@@ -58,6 +58,11 @@ export function Editor() {
   const [imageError, setImageError] = useState<string | null>(null);
   const [hoverSlot, setHoverSlot] = useState<number | null>(null);
   const [zoomBusy, setZoomBusy] = useState(false);
+  const [saveMenuOpen, setSaveMenuOpen] = useState(false);
+  const [saveMenuPos, setSaveMenuPos] = useState<{ top: number; right: number } | null>(null);
+  const saveMenuRef = useRef<HTMLDivElement>(null);
+  const saveBtnRef = useRef<HTMLButtonElement>(null);
+  const savePanelRef = useRef<HTMLDivElement>(null);
   const [presenting, setPresenting] = useState(false);
   const [pdfBusy, setPdfBusy] = useState(false);
   const [printData, setPrintData] = useState<Record<string, Record<number, { url: string; frame: Box }>> | null>(
@@ -97,6 +102,26 @@ export function Editor() {
     const timer = setTimeout(() => setImageError(null), 6000);
     return () => clearTimeout(timer);
   }, [imageError]);
+
+  // Save menu: close on outside click or Escape.
+  useEffect(() => {
+    if (!saveMenuOpen) return;
+    const onPointerDown = (e: PointerEvent) => {
+      const target = e.target as Node;
+      const inside =
+        saveMenuRef.current?.contains(target) || savePanelRef.current?.contains(target);
+      if (!inside) setSaveMenuOpen(false);
+    };
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setSaveMenuOpen(false);
+    };
+    document.addEventListener('pointerdown', onPointerDown);
+    document.addEventListener('keydown', onKey);
+    return () => {
+      document.removeEventListener('pointerdown', onPointerDown);
+      document.removeEventListener('keydown', onKey);
+    };
+  }, [saveMenuOpen]);
 
   const handleFiles = async (targetSlot: number, files: File[]) => {
     if (!slide) return;
@@ -553,31 +578,82 @@ export function Editor() {
         >
           {t('editor.recentDecks')}
         </button>
-        <button type="button" className="zt-btn" disabled={zoomBusy} onClick={() => void handleSaveZoom()}>
-          {t('editor.saveZoom')}
-        </button>
         <button type="button" className="zt-btn" onClick={() => zoomInputRef.current?.click()}>
           {t('editor.openZoom')}
         </button>
-        <button type="button" className="zt-btn" disabled={pdfBusy} onClick={() => void handleExportPdf()}>
-          {t('editor.exportPdf')}
-        </button>
-        <button
-          type="button"
-          className="zt-btn zt-btn-accent"
-          disabled={exporting}
-          onClick={() => {
-            setExporting(true);
-            void downloadDeckOdp(deck, assetUrls)
-              .then((reduced) => {
-                if (reduced) setImageError(t('odp.reduced'));
-              })
-              .catch(() => setImageError(t('odp.failed')))
-              .finally(() => setExporting(false));
-          }}
-        >
-          {t('editor.exportOdp')}
-        </button>
+        <div className="zt-save-menu-wrap" ref={saveMenuRef}>
+          <button
+            type="button"
+            className="zt-btn"
+            ref={saveBtnRef}
+            aria-haspopup="menu"
+            aria-expanded={saveMenuOpen}
+            disabled={zoomBusy || pdfBusy || exporting}
+            onClick={() => {
+              if (!saveMenuOpen) {
+                const rect = saveBtnRef.current?.getBoundingClientRect();
+                if (rect) setSaveMenuPos({ top: rect.bottom + 6, right: window.innerWidth - rect.right });
+              }
+              setSaveMenuOpen((v) => !v);
+            }}
+          >
+            {t('editor.saveZoom')} <span aria-hidden>▾</span>
+          </button>
+          {saveMenuOpen &&
+            saveMenuPos &&
+            createPortal(
+            <div
+              ref={savePanelRef}
+              className="zt-save-menu"
+              role="menu"
+              style={{ top: saveMenuPos.top, right: saveMenuPos.right }}
+            >
+              <button
+                type="button"
+                role="menuitem"
+                className="zt-save-menu-item"
+                disabled={zoomBusy}
+                onClick={() => {
+                  setSaveMenuOpen(false);
+                  void handleSaveZoom();
+                }}
+              >
+                {t('editor.exportZoom')}
+              </button>
+              <button
+                type="button"
+                role="menuitem"
+                className="zt-save-menu-item"
+                disabled={pdfBusy}
+                onClick={() => {
+                  setSaveMenuOpen(false);
+                  void handleExportPdf();
+                }}
+              >
+                {t('editor.exportPdf')}
+              </button>
+              <button
+                type="button"
+                role="menuitem"
+                className="zt-save-menu-item"
+                disabled={exporting}
+                onClick={() => {
+                  setSaveMenuOpen(false);
+                  setExporting(true);
+                  void downloadDeckOdp(deck, assetUrls)
+                    .then((reduced) => {
+                      if (reduced) setImageError(t('odp.reduced'));
+                    })
+                    .catch(() => setImageError(t('odp.failed')))
+                    .finally(() => setExporting(false));
+                }}
+              >
+                {t('editor.exportOdp')}
+              </button>
+            </div>,
+            document.body,
+          )}
+        </div>
       </header>
 
       {recentOpen && (

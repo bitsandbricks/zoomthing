@@ -41,6 +41,7 @@ test('.zoom round-trip, recent decks, and invalid file handling', async ({ page 
 
   const downloadPromise = page.waitForEvent('download');
   await page.getByRole('button', { name: 'Save', exact: true }).click();
+  await page.getByRole('menuitem', { name: '.zoom' }).click();
   const download = await downloadPromise;
   expect(download.suggestedFilename()).toBe('viaje-a-la-patagonia.zoom');
   await download.saveAs('captures/roundtrip.zoom');

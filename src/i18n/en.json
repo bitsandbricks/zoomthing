@@ -32,6 +32,7 @@
     "duplicateSlideShortcut": "Duplicate slide (Ctrl+D)",
     "slides": "slides",
     "present": "Present",
+    "exportZoom": ".zoom",
     "exportPdf": "PDF",
     "pdfFailed": "Could not generate the PDF."
   },

@@ -60,7 +60,8 @@ test('PDF: print view has one page per slide, selectable text and baked images',
       (window as unknown as { __printed: boolean }).__printed = true;
     };
   });
-  await page.getByRole('button', { name: 'PDF', exact: true }).click();
+  await page.getByRole('button', { name: 'Save', exact: true }).click();
+  await page.getByRole('menuitem', { name: 'PDF', exact: true }).click();
   await expect
     .poll(() => page.evaluate(() => (window as unknown as { __printed: boolean }).__printed))
     .toBe(true);

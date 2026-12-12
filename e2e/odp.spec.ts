@@ -85,7 +85,8 @@ test('ODP export of the current deck (text, image+caption, fit chart, code)', as
   await page.keyboard.press('Escape');
 
   const downloadPromise = page.waitForEvent('download');
-  await page.getByRole('button', { name: 'ODP' }).click();
+  await page.getByRole('button', { name: 'Save', exact: true }).click();
+  await page.getByRole('menuitem', { name: 'ODP', exact: true }).click();
   const download = await downloadPromise;
   expect(download.suggestedFilename()).toMatch(/\.odp$/);
   mkdirSync('captures', { recursive: true });

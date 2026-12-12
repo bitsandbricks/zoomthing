@@ -190,6 +190,45 @@
   scrollbar-width: thin;
   scrollbar-color: #3d3d3d transparent;
 }
+.zt-save-menu-wrap {
+  position: relative;
+  display: inline-flex;
+  flex: none;
+}
+.zt-save-menu {
+  position: fixed;
+  z-index: 70;
+  color: #ececec;
+  font-family: 'Manrope', sans-serif;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 132px;
+  background: #202020;
+  border: 1px solid #3a3a3a;
+  border-radius: 10px;
+  box-shadow: 0 14px 40px rgba(0, 0, 0, 0.55);
+  padding: 6px;
+}
+.zt-save-menu-item {
+  background: transparent;
+  border: none;
+  border-radius: 6px;
+  color: inherit;
+  font: inherit;
+  font-size: 13px;
+  text-align: left;
+  padding: 8px 10px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.zt-save-menu-item:hover:not(:disabled) {
+  background: #2c2c2c;
+}
+.zt-save-menu-item:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
 .zt-recent-heading {
   font-weight: 600;
   font-size: 13px;
