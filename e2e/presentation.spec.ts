@@ -42,7 +42,9 @@ async function wheelZoom(page: Page, loc: ReturnType<typeof stageBox>, deltaY = 
       { x: bb!.x + bb!.width / 2, y: bb!.y + bb!.height / 2, deltaY },
     );
     await page.waitForTimeout(200);
-    if ((await loc.getAttribute('data-framing-zoom')) !== before) break;
+    // Not merely "changed": an ongoing transition also changes the value.
+    // A real wheel zoom multiplies it by ~3.9x (deltaY -900), clamped at 8.
+    if (Number(await loc.getAttribute('data-framing-zoom')) > Number(before) * 1.3) break;
   }
 }
 async function setCaption(page: Page, text: string) {
