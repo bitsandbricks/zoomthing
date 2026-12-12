@@ -148,8 +148,14 @@ export function Presentation(props: {
           setLiveFraming((prev) => ({ ...prev, [i]: framing }));
         }}
       />
-      <button type="button" className="zt-present-exit" onClick={onExit} title={t('present.exitHint')}>
-        {t('present.exit')}
+      <button
+        type="button"
+        className="zt-present-exit"
+        onClick={onExit}
+        title={t('present.exitHint')}
+        aria-label={t('present.exit')}
+      >
+        ×
       </button>
     </div>
   );
