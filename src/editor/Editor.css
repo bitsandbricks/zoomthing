@@ -1,4 +1,5 @@
 .zt-editor {
+  position: relative;
   display: flex;
   flex-direction: column;
   height: 100vh;
@@ -149,6 +150,58 @@
   padding: 28px;
   background: #262626;
   position: relative;
+}
+.zt-recent-panel {
+  position: absolute;
+  top: 56px;
+  right: 12px;
+  z-index: 60;
+  width: 340px;
+  max-height: 60vh;
+  overflow-y: auto;
+  background: #202020;
+  border: 1px solid #3a3a3a;
+  border-radius: 10px;
+  box-shadow: 0 14px 40px rgba(0, 0, 0, 0.55);
+  padding: 10px;
+}
+.zt-recent-heading {
+  font-weight: 600;
+  font-size: 13px;
+  padding: 6px 8px 10px;
+}
+.zt-recent-item {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  width: 100%;
+  text-align: left;
+  background: transparent;
+  border: none;
+  border-radius: 8px;
+  color: inherit;
+  font: inherit;
+  padding: 10px 8px;
+  cursor: pointer;
+}
+.zt-recent-item:hover {
+  background: #2c2c2c;
+}
+.zt-recent-title {
+  font-size: 14px;
+  font-weight: 500;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.zt-recent-meta {
+  font-size: 12px;
+  color: #9a9a9a;
+}
+.zt-recent-empty {
+  font-size: 13px;
+  color: #9a9a9a;
+  padding: 8px;
 }
 .zt-image-error {
   position: absolute;

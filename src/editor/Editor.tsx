@@ -1,13 +1,19 @@
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { TEMPLATE_IDS } from '../model/types';
-import type { TemplateId, Theme, Voice } from '../model/types';
+import type { Deck, TemplateId, Theme, Voice } from '../model/types';
 import { templateDef } from '../design/templates';
 import { ScaledSlide } from '../render/ScaledSlide';
 import { generateSpikeOdp } from '../export/odp/spike';
 import { ingestImage, UnsupportedImageError } from '../images/ingest';
-import { saveAssetBlob } from '../storage/db';
-import { registerAssetBlob } from '../storage/assetRegistry';
+import { createSlide } from '../model/factory';
+import { migrateDeck } from '../model/migrations';
+import { validateDeck } from '../model/validate';
+import { getAssetBlob as getStoredAssetBlob, listDecks, saveAssetBlob, saveDeck } from '../storage/db';
+import type { StoredDeck } from '../storage/db';
+import { assetUrlsRecord, getAssetBlob as getRegisteredBlob, registerAssetBlob } from '../storage/assetRegistry';
+import { parseZoom, serializeZoom, zoomFileName, ZoomFileError } from '../storage/zoomFile';
+import { parsePastedList } from './pasteList';
 import { useEditorStore } from './store';
 import type { ImageAssignment } from './store';
 import { useFilteredImageUrls } from './useFilteredImageUrls';
@@ -40,7 +46,11 @@ export function Editor() {
   const [busySlots, setBusySlots] = useState<Record<number, boolean>>({});
   const [imageError, setImageError] = useState<string | null>(null);
   const [hoverSlot, setHoverSlot] = useState<number | null>(null);
+  const [zoomBusy, setZoomBusy] = useState(false);
+  const [recentOpen, setRecentOpen] = useState(false);
+  const [recents, setRecents] = useState<StoredDeck[]>([]);
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const zoomInputRef = useRef<HTMLInputElement>(null);
   const pendingTargetRef = useRef(-1);
   const filteredUrls = useFilteredImageUrls(deck, assetUrls);
 
@@ -124,19 +134,46 @@ export function Editor() {
   const handleFilesRef = useRef(handleFiles);
   handleFilesRef.current = handleFiles;
 
-  // Paste an image anywhere in the editor (but not into text fields / editable text).
+  // Paste handling (capture phase so list paste wins over the editable's own handler):
+  // images anywhere outside text fields; a pasted list inside slide text becomes
+  // one `frase` slide per item (one undo step for the whole paste).
   useEffect(() => {
     const onPaste = (e: ClipboardEvent) => {
       const target = e.target as HTMLElement | null;
-      if (target && (target.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName))) return;
+      if (target && ['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName)) return;
       const files = [...(e.clipboardData?.files ?? [])];
-      if (!files.length) return;
-      e.preventDefault();
-      void handleFilesRef.current(hoverSlot ?? -1, files);
+      if (files.length) {
+        if (target?.isContentEditable) return;
+        e.preventDefault();
+        void handleFilesRef.current(hoverSlot ?? -1, files);
+        return;
+      }
+      const editableEl = target?.closest?.('.zt-editable') as HTMLElement | null;
+      const field = editableEl?.dataset.textField;
+      if (editableEl && field && field !== 'code' && slide && slide.template !== 'codigo') {
+        const items = parsePastedList(e.clipboardData?.getData('text/plain') ?? '');
+        if (items) {
+          e.preventDefault();
+          e.stopPropagation();
+          const newSlides = items.map((item) => {
+            const s = createSlide('frase');
+            s.texts = { title: item, ...(slide.texts.source ? { source: slide.texts.source } : {}) };
+            return s;
+          });
+          const slideIsEmpty =
+            !slide.images.some(Boolean) && Object.values(slide.texts).every((v) => !v?.trim());
+          if (slideIsEmpty) {
+            // Pasting into a blank slide replaces it instead of leaving a stray empty slide.
+            useEditorStore.getState().replaceSlideWithSlides(slide.id, newSlides);
+          } else {
+            useEditorStore.getState().insertSlidesAfter(slide.id, newSlides);
+          }
+        }
+      }
     };
-    window.addEventListener('paste', onPaste);
-    return () => window.removeEventListener('paste', onPaste);
-  }, [hoverSlot]);
+    window.addEventListener('paste', onPaste, true);
+    return () => window.removeEventListener('paste', onPaste, true);
+  }, [hoverSlot, slide]);
 
   // Keep the browser from navigating away when files are dropped outside a slide.
   useEffect(() => {
@@ -154,6 +191,113 @@ export function Editor() {
   const openPicker = (targetSlot: number) => {
     pendingTargetRef.current = targetSlot;
     fileInputRef.current?.click();
+  };
+
+  // Slide shortcuts (outside text editing): Alt+N new slide, Ctrl+D duplicate.
+  useEffect(() => {
+    const onShortcuts = (e: KeyboardEvent) => {
+      // Unlike typing shortcuts, these don't produce text, so they also work while
+      // slide text is focused (only real form fields are excluded).
+      const target = e.target as HTMLElement | null;
+      if (target && ['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName)) return;
+      const st = useEditorStore.getState;
+      const key = e.key.toLowerCase();
+      if (e.altKey && !e.ctrlKey && !e.metaKey && key === 'n') {
+        e.preventDefault();
+        st().addSlide();
+      } else if ((e.ctrlKey || e.metaKey) && !e.altKey && key === 'd') {
+        e.preventDefault();
+        st().duplicateSlide(st().selectedSlideId);
+      }
+    };
+    window.addEventListener('keydown', onShortcuts);
+    return () => window.removeEventListener('keydown', onShortcuts);
+  }, []);
+
+  const persistBlobs = async (blobs: Map<string, Blob>) => {
+    const urls: Record<string, string> = {};
+    for (const [id, blob] of blobs) {
+      await saveAssetBlob(id, blob).catch(() => undefined);
+      urls[id] = registerAssetBlob(id, blob);
+    }
+    return urls;
+  };
+
+  const loadExternalDeck = async (rawDeck: unknown, persisted: Map<string, Blob>) => {
+    const validated = validateDeck(migrateDeck(rawDeck));
+    if (!validated.ok) throw new ZoomFileError(`Invalid deck: ${validated.errors.join('; ')}`);
+    const urls = await persistBlobs(persisted);
+    useEditorStore.getState().loadDeck(validated.deck, {
+      ...assetUrlsRecord(Object.keys(validated.deck.assets)),
+      ...urls,
+    });
+    setRecentOpen(false);
+    setImageError(null);
+  };
+
+  const saveDeckSafe = (d: Deck) => saveDeck(d).catch(() => undefined);
+
+  const handleZoomFile = async (file: File) => {
+    try {
+      const parsed = await parseZoom(await file.arrayBuffer());
+      // Flush the current deck's pending autosave before switching.
+      await saveDeckSafe(useEditorStore.getState().deck);
+      await loadExternalDeck(parsed.deck, parsed.blobs);
+    } catch (err) {
+      setImageError(err instanceof ZoomFileError ? t('zoom.invalidFile') : t('zoom.failed'));
+    }
+  };
+
+  const handleSaveZoom = async () => {
+    setZoomBusy(true);
+    try {
+      const blobs = new Map<string, Blob>();
+      for (const id of Object.keys(deck.assets)) {
+        const blob = getRegisteredBlob(id) ?? (await getStoredAssetBlob(id).catch(() => undefined));
+        if (blob) blobs.set(id, blob);
+      }
+      const file = await serializeZoom(deck, blobs);
+      const url = URL.createObjectURL(file);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = zoomFileName(deck.title);
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(url), 4000);
+    } catch (err) {
+      setImageError(
+        err instanceof ZoomFileError && err.message.startsWith('Missing')
+          ? t('zoom.missingAsset')
+          : t('zoom.failed'),
+      );
+    } finally {
+      setZoomBusy(false);
+    }
+  };
+
+  const toggleRecents = async (open: boolean) => {
+    setRecentOpen(open);
+    if (open) {
+      try {
+        setRecents(await listDecks());
+      } catch {
+        setRecents([]);
+      }
+    }
+  };
+
+  const handleOpenRecent = async (stored: StoredDeck) => {
+    try {
+      const blobs = new Map<string, Blob>();
+      const rawAssets = (migrateDeck(stored.deck) as Deck).assets ?? {};
+      for (const id of Object.keys(rawAssets)) {
+        const blob = await getStoredAssetBlob(id).catch(() => undefined);
+        if (blob) blobs.set(id, blob);
+      }
+      await saveDeckSafe(useEditorStore.getState().deck);
+      await loadExternalDeck(stored.deck, blobs);
+    } catch (err) {
+      setImageError(err instanceof ZoomFileError ? t('zoom.invalidFile') : t('zoom.failed'));
+    }
   };
 
   if (!ready || !slide) {
@@ -252,10 +396,15 @@ export function Editor() {
           </label>
         )}
         <span className="zt-spacer" />
-        <button type="button" className="zt-btn" onClick={() => st().addSlide()}>
+        <button type="button" className="zt-btn" title={t('editor.newSlideShortcut')} onClick={() => st().addSlide()}>
           {t('editor.newSlide')}
         </button>
-        <button type="button" className="zt-btn" onClick={() => st().duplicateSlide(slide.id)}>
+        <button
+          type="button"
+          className="zt-btn"
+          title={t('editor.duplicateSlideShortcut')}
+          onClick={() => st().duplicateSlide(slide.id)}
+        >
           {t('editor.duplicateSlide')}
         </button>
         <button type="button" className="zt-btn" onClick={() => st().undo()} disabled={!canUndo}>
@@ -263,6 +412,32 @@ export function Editor() {
         </button>
         <button type="button" className="zt-btn" onClick={() => st().redo()} disabled={!canRedo}>
           {t('editor.redo')}
+        </button>
+        <button
+          type="button"
+          className="zt-btn"
+          onClick={() => {
+            void saveDeckSafe(deck).then(() => {
+              st().newDeck();
+              setRecentOpen(false);
+            });
+          }}
+        >
+          {t('editor.newDeck')}
+        </button>
+        <button
+          type="button"
+          className="zt-btn"
+          aria-expanded={recentOpen}
+          onClick={() => void toggleRecents(!recentOpen)}
+        >
+          {t('editor.recentDecks')}
+        </button>
+        <button type="button" className="zt-btn" disabled={zoomBusy} onClick={() => void handleSaveZoom()}>
+          {t('editor.saveZoom')}
+        </button>
+        <button type="button" className="zt-btn" onClick={() => zoomInputRef.current?.click()}>
+          {t('editor.openZoom')}
         </button>
         <button
           type="button"
@@ -276,6 +451,29 @@ export function Editor() {
           {t('editor.exportTestOdp')}
         </button>
       </header>
+
+      {recentOpen && (
+        <div className="zt-recent-panel">
+          <div className="zt-recent-heading">{t('editor.recentDecks')}</div>
+          {recents.length ? (
+            recents.map((stored) => (
+              <button
+                key={stored.id}
+                type="button"
+                className="zt-recent-item"
+                onClick={() => void handleOpenRecent(stored)}
+              >
+                <span className="zt-recent-title">{stored.deck.title?.trim() || t('editor.untitledDeck')}</span>
+                <span className="zt-recent-meta">
+                  {`${stored.deck.slides?.length ?? 0} ${t('editor.slides')} · ${new Date(stored.updatedAt).toLocaleString('en-US')}`}
+                </span>
+              </button>
+            ))
+          ) : (
+            <div className="zt-recent-empty">{t('editor.recentEmpty')}</div>
+          )}
+        </div>
+      )}
 
       <div className="zt-body">
         <aside className="zt-rail">
@@ -333,6 +531,7 @@ export function Editor() {
             onFilesDropped={(index, files) => void handleFiles(index, files)}
             onAddImageRequest={(index) => openPicker(index)}
             onImageHover={setHoverSlot}
+            onSplitSlide={() => st().splitSlide(slide.id)}
           />
           {imageError && (
             <div className="zt-image-error" role="alert">
@@ -351,6 +550,17 @@ export function Editor() {
           const files = [...(e.currentTarget.files ?? [])];
           e.currentTarget.value = '';
           if (files.length) void handleFiles(pendingTargetRef.current, files);
+        }}
+      />
+      <input
+        ref={zoomInputRef}
+        type="file"
+        accept=".zoom,application/zip"
+        hidden
+        onChange={(e) => {
+          const file = e.currentTarget.files?.[0];
+          e.currentTarget.value = '';
+          if (file) void handleZoomFile(file);
         }}
       />
     </div>

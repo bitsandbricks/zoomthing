@@ -21,7 +21,21 @@
     "addText": "Add text",
     "addTitle": "Add a title",
     "addBody": "Add text",
-    "textOverflow": "Text doesn't fit"
+    "textOverflow": "Text doesn't fit",
+    "splitSlide": "Split slide",
+    "recentDecks": "Recent decks",
+    "recentEmpty": "No recent decks yet.",
+    "untitledDeck": "Untitled deck",
+    "openZoom": "Open .zoom",
+    "saveZoom": "Save .zoom",
+    "newSlideShortcut": "New slide (Alt+N)",
+    "duplicateSlideShortcut": "Duplicate slide (Ctrl+D)",
+    "slides": "slides"
+  },
+  "zoom": {
+    "invalidFile": "That file is not a valid .zoom deck.",
+    "failed": "Could not open or save that deck.",
+    "missingAsset": "An image in this deck is missing from local storage."
   },
   "image": {
     "addImage": "Add image",

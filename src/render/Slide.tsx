@@ -34,6 +34,7 @@ export interface SlideProps {
   onAddImageRequest?: (slotIndex: number) => void;
   onImageHover?: (slotIndex: number | null) => void;
   busySlots?: Record<number, boolean>;
+  onSplitSlide?: () => void;
 }
 
 function EditableText(props: {
@@ -41,9 +42,10 @@ function EditableText(props: {
   style: CSSProperties;
   editable: boolean;
   placeholder: string;
+  field?: TextField;
   onCommit?: (value: string) => void;
 }) {
-  const { value, style, editable, placeholder, onCommit } = props;
+  const { value, style, editable, placeholder, field, onCommit } = props;
   if (!editable) {
     // Lines arrive already wrapped by layout/; `pre` prevents the DOM from re-wrapping
     // them differently than the canvas measurement (which would break parity with ODP).
@@ -56,7 +58,28 @@ function EditableText(props: {
       suppressContentEditableWarning
       spellCheck={false}
       data-placeholder={value ? undefined : placeholder}
+      data-text-field={field}
       style={{ whiteSpace: 'pre-wrap', ...style, outline: 'none' }}
+      onPaste={(e) => {
+        // Plain-text paste only: model text is plain, rich clipboard HTML must not leak in.
+        // (List paste is intercepted earlier, in capture phase, by the editor.)
+        const text = e.clipboardData.getData('text/plain');
+        if (!text) return;
+        e.preventDefault();
+        const selection = window.getSelection();
+        if (!selection?.rangeCount) return;
+        const range = selection.getRangeAt(0);
+        range.deleteContents();
+        const fragment = document.createDocumentFragment();
+        text.split('\n').forEach((part, i) => {
+          if (i > 0) fragment.appendChild(document.createElement('br'));
+          fragment.appendChild(document.createTextNode(part));
+        });
+        range.insertNode(fragment);
+        range.collapse(false);
+        selection.removeAllRanges();
+        selection.addRange(range);
+      }}
       onBlur={(e) => {
         const next = e.currentTarget.innerText.replace(/\u00a0/g, ' ');
         if (next !== value) onCommit?.(next);
@@ -86,6 +109,7 @@ export function Slide({
   onAddImageRequest,
   onImageHover,
   busySlots = {},
+  onSplitSlide,
 }: SlideProps) {
   const { t } = useTranslation();
   const fontsReady = useFontsReady();
@@ -281,6 +305,7 @@ export function Slide({
           value={display}
           editable={editable}
           placeholder={t('editor.addText')}
+          field={slot.field}
           onCommit={commit(slot.field)}
           style={{
             ...textStyleFor(slot, fit?.size ?? slot.min ?? SMALL_TEXT_PX),
@@ -334,6 +359,7 @@ export function Slide({
           value={editable ? titleText : titleFit.lines.join('\n')}
           editable={editable}
           placeholder={t('editor.addTitle')}
+          field="title"
           onCommit={commit('title')}
           style={{
             ...textStyleFor(titleSlot, titleText ? titleFit.size : (titleSlot.min ?? 64)),
@@ -347,6 +373,7 @@ export function Slide({
                 value={editable ? bodyText : (bodyFit?.lines.join('\n') ?? bodyText)}
                 editable={editable}
                 placeholder={t('editor.addBody')}
+                field="body"
                 onCommit={commit('body')}
                 style={{ ...textStyleFor(bodySlot, SMALL_TEXT_PX), minHeight: editable ? SMALL_TEXT_PX : undefined }}
               />
@@ -456,7 +483,14 @@ export function Slide({
       {slide.template === 'codigo' && geom.texts.map(renderSlot)}
 
       {editable && anyOverflow && (
-        <div
+        <button
+          type="button"
+          title={t('editor.textOverflow')}
+          onClick={(e) => {
+            e.stopPropagation();
+            onSplitSlide?.();
+          }}
+          onPointerDown={(e) => e.stopPropagation()}
           style={{
             position: 'absolute',
             right: 24,
@@ -469,10 +503,12 @@ export function Slide({
             lineHeight: 1.3,
             padding: '8px 18px',
             borderRadius: 999,
+            border: 'none',
+            cursor: onSplitSlide ? 'pointer' : 'default',
           }}
         >
-          {t('editor.textOverflow')}
-        </div>
+          {onSplitSlide ? t('editor.splitSlide') : t('editor.textOverflow')}
+        </button>
       )}
     </div>
   );

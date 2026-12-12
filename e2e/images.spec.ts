@@ -69,7 +69,7 @@ async function gotoFullImage(page: Page) {
 test('browse: JPEG loads via file input, keeps dimensions, never grows, persists', async ({ page }) => {
   await gotoFullImage(page);
   const jpeg = await makeImage(page, 'image/jpeg', '42');
-  await page.locator('input[type="file"]').setInputFiles({
+  await page.locator('input[type="file"][accept^="image/"]').setInputFiles({
     name: 'noise.jpg',
     mimeType: 'image/jpeg',
     buffer: jpeg,
@@ -97,12 +97,12 @@ test('browse: JPEG loads via file input, keeps dimensions, never grows, persists
   await box.hover();
   await page.getByRole('button', { name: 'Caption' }).click();
   await page.locator('.zt-image-captionpanel input').first().fill('Test caption');
-  await page.getByRole('button', { name: 'Save' }).click();
+  await page.getByRole('button', { name: 'Save', exact: true }).click();
   await expect(page.locator('.zt-stage .zt-image-box[data-image-slot="0"]')).toContainText('Test caption');
 
   // Zoom mode: wheel over the image zooms, Esc commits and leaves the mode.
   await box.hover();
-  await page.getByRole('button', { name: 'Zoom' }).click();
+  await page.getByRole('button', { name: 'Zoom', exact: true }).click();
   await expect(box).toHaveAttribute('data-zoom-mode', 'true');
   const bb = await box.boundingBox();
   await page.mouse.move(bb!.x + bb!.width / 2, bb!.y + bb!.height / 2);
@@ -174,7 +174,7 @@ test('drop and paste load images into the target slot', async ({ page }) => {
 
 test('unsupported file shows an error and loads nothing', async ({ page }) => {
   await gotoFullImage(page);
-  await page.locator('input[type="file"]').setInputFiles({
+  await page.locator('input[type="file"][accept^="image/"]').setInputFiles({
     name: 'notes.txt',
     mimeType: 'text/plain',
     buffer: Buffer.from('hello'),

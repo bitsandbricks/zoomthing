@@ -76,6 +76,22 @@ preguntar ante ambigüedades; el usuario eligió para este alcance
   rasteriza con tope de 4096px por lado (caché de sesión); las exportaciones
   hornean siempre desde el original a resolución completa.
 
+### Edición y archivos (M3)
+
+- Pegar una lista (≥2 líneas con marcador `-`/`•`/`*`/`N.`) crea una slide
+  `frase` por ítem, sin marcador, en un solo paso de Deshacer. Si la slide
+  actual está vacía la reemplaza; si no, inserta después de la actual. Sin
+  marcadores, el paste es texto plano normal (incluido en `codigo`).
+- Partir por desborde (§7): la segunda slide conserva template, opciones e
+  imágenes, pero solo lleva el resto del campo partido; el primero conserva
+  todo lo demás.
+- Atajos: `Alt+N` nueva slide y `Ctrl+D` duplicar (funcionan también con foco
+  en el texto de la slide, no en inputs de formulario); Deshacer dentro de un
+  texto editable sigue siendo el del navegador hasta salir del campo.
+- `.zoom`: al abrir se valida y migra antes de tocar el estado; un archivo
+  inválido muestra error y no pisa el deck actual. Cambiar de deck (nuevo,
+  reciente o `.zoom`) primero fuerza el autoguardado del saliente.
+
 ### ODP (spike M0)
 
 - El generador comparte geometría, `cropRect`, cortes de línea y filtros con

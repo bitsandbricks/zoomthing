@@ -13,6 +13,9 @@ export function defaultImageSlot(assetId: string): ImageSlot {
 }
 import { getAssetBlob, listDecks } from '../storage/db';
 import { assetUrlsRecord, registerAssetBlob } from '../storage/assetRegistry';
+import { migrateDeck } from '../model/migrations';
+import { validateDeck } from '../model/validate';
+import { findSlideSplit } from '../layout/splitSlide';
 
 const HISTORY_LIMIT = 100;
 
@@ -36,6 +39,10 @@ interface EditorState {
   setSectionStyle: (slideId: string, style: Slide['sectionStyle']) => void;
   updateImageSlot: (slideId: string, index: number, patch: Partial<ImageSlot>) => void;
   assignImages: (slideId: string, assignments: ImageAssignment[]) => void;
+  loadDeck: (deck: Deck, assetUrls: Record<string, string>) => void;
+  insertSlidesAfter: (afterId: string, slides: Slide[]) => void;
+  replaceSlideWithSlides: (slideId: string, slides: Slide[]) => void;
+  splitSlide: (slideId: string) => boolean;
   addSlide: () => void;
   duplicateSlide: (slideId: string) => void;
   deleteSlide: (slideId: string) => void;
@@ -82,7 +89,10 @@ export const useEditorStore = create<EditorState>()((set, get) => {
         const stored = await listDecks();
         const first = stored[0];
         if (first) {
-          const deck = first.deck;
+          const migrated = migrateDeck(first.deck);
+          const validated = validateDeck(migrated);
+          if (!validated.ok) throw new Error(`Stored deck is invalid: ${validated.errors.join('; ')}`);
+          const deck = validated.deck;
           for (const assetId of Object.keys(deck.assets)) {
             const blob = await getAssetBlob(assetId);
             if (blob) registerAssetBlob(assetId, blob);
@@ -154,6 +164,60 @@ export const useEditorStore = create<EditorState>()((set, get) => {
         slides: deck.slides.map((s) => (s.id === slideId ? { ...s, images } : s)),
       });
       set({ assetUrls: urls });
+    },
+
+    loadDeck: (deck, assetUrls) => {
+      set({
+        deck,
+        selectedSlideId: deck.slides[0]?.id ?? '',
+        assetUrls,
+        past: [],
+        future: [],
+      });
+    },
+
+    insertSlidesAfter: (afterId, slides) => {
+      if (!slides.length) return;
+      const { deck } = get();
+      const at = deck.slides.findIndex((s) => s.id === afterId);
+      const next = [...deck.slides];
+      next.splice(at >= 0 ? at + 1 : next.length, 0, ...slides);
+      commit({ ...deck, slides: next });
+      set({ selectedSlideId: slides[0]!.id });
+    },
+
+    replaceSlideWithSlides: (slideId, slides) => {
+      if (!slides.length) return;
+      const { deck } = get();
+      const at = deck.slides.findIndex((s) => s.id === slideId);
+      if (at < 0) return;
+      const first = { ...slides[0]!, id: slideId };
+      const next = [...deck.slides];
+      next[at] = first;
+      next.splice(at + 1, 0, ...slides.slice(1));
+      commit({ ...deck, slides: next });
+      set({ selectedSlideId: slideId });
+    },
+
+    splitSlide: (slideId) => {
+      const { deck } = get();
+      const slide = deck.slides.find((s) => s.id === slideId);
+      if (!slide) return false;
+      const split = findSlideSplit(deck, slide);
+      if (!split) return false;
+      const first: Slide = { ...slide, texts: { ...slide.texts, [split.field]: split.first } };
+      const second: Slide = {
+        ...structuredClone(slide),
+        id: newId(),
+        texts: { [split.field]: split.rest },
+      };
+      const at = deck.slides.findIndex((s) => s.id === slideId);
+      const slides = [...deck.slides];
+      slides[at] = first;
+      slides.splice(at + 1, 0, second);
+      commit({ ...deck, slides });
+      set({ selectedSlideId: second.id });
+      return true;
     },
 
     addSlide: () => {

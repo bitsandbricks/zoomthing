@@ -15,7 +15,7 @@ Este repo implementa ese plan por hitos.
 | **M0** Scaffold, modelo, render escalado, spike ODP | ✅ Implementado (ver nota sobre Google Slides abajo) |
 | **M1** Diez templates, temas, voces, autoajuste | ✅ Implementado + capturas de verificación |
 | **M2** Imágenes: carga, zoom/pan, Fit, filtros, epígrafes | ✅ Implementado (drop/browse/paste, optimización MozJPEG/Oxipng, persistencia en IndexedDB) |
-| M3 Edición completa, i18n, deshacer, autoguardado, `.zoom` | Parcial: hay edición en el lugar, i18n `en`, historial, autoguardado en IndexedDB y controles de imagen; faltan listas al pegar, partir slide y el archivo `.zoom` |
+| **M3** Edición completa, i18n, deshacer, autoguardado, `.zoom` | ✅ Implementado (round-trip `.zoom` verificado, recientes, listas al pegar, partir slide, atajos) |
 | M4 Presentación y transición de zoom | Pendiente |
 | M5 PDF | Pendiente |
 | M6 ODP completo | Pendiente (existe el generador del spike de M0) |
@@ -49,6 +49,7 @@ npm run dev        # http://localhost:5173 (o el puerto que elija Vite)
 | `npm run capture:m1` | Capturas Playwright de cada template × tema × voz en `captures/m1/` (con chequeo de desbordes). Usa el puerto 5174 (`ZOOMTHING_PORT` para cambiarlo) y el Chrome del sistema |
 | `npx playwright test e2e/smoke.spec.ts` | Editor + descarga del ODP de prueba de M0 (`captures/m0-spike.odp`) |
 | `npx playwright test e2e/images.spec.ts` | Carga de imágenes M2: browse/drop/paste, persistencia, filtros, epígrafes y zoom |
+| `npx playwright test e2e/editing.spec.ts` | Edición M3: round-trip `.zoom`, recientes, paste de listas, partir slide, atajos |
 
 La vista de capturas es solo un arnés de test: `/?fixture=templates&theme=dark&voice=syne&slide=titulo`
 renderiza una slide del deck de prueba fijo ocupando la ventana.
