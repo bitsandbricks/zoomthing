@@ -5,12 +5,13 @@ ZOOMthing is a static web app: hosting it means serving the production build
 is an optional place to save/open `.zoom` files, in a `ZOOMthing` folder that
 the app creates in your Drive.
 
-## 1. Deploy (Vercel or Netlify)
+## 1. Deploy (any static host)
 
-1. Import this GitHub repository in Vercel or Netlify.
-2. Framework preset: **Vite** (auto-detected). Build command `npm run build`,
-   output directory `dist`. Node 22 comes from `.nvmrc`.
-3. Deploy. You get an HTTPS URL like `https://zoomthing.vercel.app`.
+1. Pick any static hosting provider and connect this GitHub repository
+   (or upload a locally built `dist/`).
+2. Build command `npm run build`, output directory `dist`, Node 22
+   (via `.nvmrc`). The resulting site is served over HTTPS at your
+   provider's domain (or a custom domain of your own).
 
 ## 2. Google Cloud project (once, ~5 minutes)
 
@@ -23,8 +24,8 @@ the app creates in your Drive.
    - `https://www.googleapis.com/auth/drive.metadata.readonly` — find/list the
      app folder.
 4. **Credentials → Create OAuth client ID (Web application)**:
-   - Authorized JavaScript origins: your hosting domain
-     (`https://zoomthing.vercel.app`) and, for local development,
+   - Authorized JavaScript origins: your production origin
+     (`https://your-domain.example`) and, for local development,
      `http://localhost:5173`.
    - Copy the **Client ID** (it is public — safe to expose in the frontend).
 
@@ -35,7 +36,8 @@ the app creates in your Drive.
 
 ## 3. Configure the app
 
-Set the environment variable in your host (and in `.env.local` for local dev):
+Set the environment variable in your hosting provider's settings
+(Production scope) and in `.env.local` for local dev:
 
 ```bash
 VITE_GOOGLE_CLIENT_ID=xxxx.apps.googleusercontent.com
