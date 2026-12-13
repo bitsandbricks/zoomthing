@@ -2,10 +2,12 @@
 
 > Slides that look designed - without designing them.
 
-ZOOMthing is a local slide editor with a simple promise: pick a template, add
-your words and images, and get bold, minimal slides that look right instantly.
-No layout decisions, no font menus, no blank-canvas paralysis. Everything is
-local: your decks live on your device, with no account and no cloud.
+ZOOMthing is a slide editor that runs online in your browser, with a simple
+promise: pick a template, add your words and images, and get bold, minimal
+slides that look right instantly. No layout decisions, no font menus, no
+blank-canvas paralysis. Decks autosave locally in your browser, and you can
+connect Google Drive (optional) to save and open them from a `ZOOMthing`
+folder in your Drive, from any computer.
 
 ## Why ZOOMthing
 
@@ -42,7 +44,8 @@ local: your decks live on your device, with no account and no cloud.
    **Zoom**, **Replace**, **Fit**, **Filter** and **Caption**.
 4. Switch theme and voice from the top bar - the whole deck restyles at once.
 5. Copy and paste whole slides with `Ctrl+C` / `Ctrl+V`. Everything autosaves
-   locally; **Recent** lists your decks.
+   locally in your browser; **Recent** lists your decks, and **Save ▾ →
+   Google Drive** keeps the current deck in your Drive folder.
 
 Press **`F5`** to present: arrows, space and `Esc` drive the show, the wheel
 zooms into any image live (`0` restores it), and moving between two slides
@@ -50,10 +53,12 @@ that share the same image at different zooms animates the zoom itself.
 
 ## Saving and sharing
 
+- **Google Drive** - connect once, then save and open `.zoom` decks directly
+  in a `ZOOMthing` folder in your Google Drive, from any computer. Setup:
+  [`docs/drive-setup.md`](docs/drive-setup.md).
 - **Save / Open** - your deck as a `.zoom` file: one portable file with the
-  deck and its (automatically optimized) images inside. Optionally, save and
-  open decks directly in a `ZOOMthing` folder in your Google Drive (see
-  [`docs/drive-setup.md`](docs/drive-setup.md)).
+  deck and its (automatically optimized) images inside, to move around or
+  keep as backups.
 - **PDF** - a faithful print/PDF export, one 16:9 page per slide, with
   selectable text.
 - **ODP** - an editable export that imports cleanly into Google Slides.
@@ -93,15 +98,17 @@ in [`docs/llm.md`](docs/llm.md).
 | `0` | Reset live zoom (presenting) |
 | `Esc` | Stop zooming / leave presentation |
 
-## Run it locally
+## Use it online
 
-ZOOMthing runs entirely in your browser (Chrome or Chromium):
+Open ZOOMthing in Chrome or Chromium from its hosted address and start
+making decks - no install needed. Decks autosave in your browser on this
+device; connect Google Drive from the **Save** menu to also keep them in
+your Drive folder, synced across computers.
+
+Prefer to run it yourself? It is a standard Vite app:
 
 ```bash
 nvm use        # Node 22
 npm install
 npm run dev    # then open the local URL it prints
 ```
-
-Your decks are stored in the browser on this device; `.zoom` files are the
-way to move them around or keep backups.
