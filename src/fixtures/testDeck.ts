@@ -23,8 +23,8 @@ export async function createTestDeck(opts: { theme: Theme; voice: Voice }): Prom
 
   const slides: Slide[] = [
     {
-      id: 'fixture-titulo',
-      template: 'titulo',
+      id: 'fixture-title',
+      template: 'title',
       anchor: 'middle',
       texts: {
         title: 'El título también puede decir algo importante',
@@ -33,38 +33,38 @@ export async function createTestDeck(opts: { theme: Theme; voice: Voice }): Prom
       images: [],
     },
     {
-      id: 'fixture-imagen-full',
-      template: 'imagen-full',
+      id: 'fixture-full-image',
+      template: 'full-image',
       texts: {},
       images: [slot(tall, { zoom: 1.3, focusX: 0.45, focusY: 0.4, caption: 'La montaña al amanecer', credit: 'Foto sintética' })],
     },
     {
-      id: 'fixture-par-horizontal',
-      template: 'par-horizontal',
+      id: 'fixture-image-pair-horizontal',
+      template: 'image-pair-horizontal',
       texts: {},
       images: [slot(wide, { caption: 'Ancho' }), slot(wide, { filter: 'bw', caption: 'En blanco y negro' })],
     },
     {
-      id: 'fixture-par-vertical',
-      template: 'par-vertical',
+      id: 'fixture-image-pair-vertical',
+      template: 'image-pair-vertical',
       texts: {},
       images: [slot(wide, { filter: 'duotone' }), slot(tall)],
     },
     {
-      id: 'fixture-imagen-texto-h',
-      template: 'imagen-texto-h',
+      id: 'fixture-image-text-horizontal',
+      template: 'image-text-horizontal',
       texts: { title: 'Texto junto a la imagen', body: 'Un apoyo breve, sin vueltas.' },
       images: [slot(tall, { zoom: 1.15 })],
     },
     {
-      id: 'fixture-imagen-texto-v',
-      template: 'imagen-texto-v',
+      id: 'fixture-image-text-vertical',
+      template: 'image-text-vertical',
       texts: { title: 'Un gráfico entero', body: 'Se lee completo, sin recortar.' },
       images: [slot(chart, { fit: 'contain' })],
     },
     {
-      id: 'fixture-frase',
-      template: 'frase',
+      id: 'fixture-big-quote',
+      template: 'big-quote',
       texts: {
         title: '«La claridad es una forma de respeto por quien escucha»',
         source: 'Atribución de ejemplo',
@@ -72,8 +72,8 @@ export async function createTestDeck(opts: { theme: Theme; voice: Voice }): Prom
       images: [],
     },
     {
-      id: 'fixture-dato',
-      template: 'dato',
+      id: 'fixture-big-number',
+      template: 'big-number',
       texts: {
         title: '72 %',
         body: 'de las presentaciones se entiende mejor con una sola idea por slide',
@@ -82,8 +82,8 @@ export async function createTestDeck(opts: { theme: Theme; voice: Voice }): Prom
       images: [],
     },
     {
-      id: 'fixture-codigo',
-      template: 'codigo',
+      id: 'fixture-code',
+      template: 'code',
       texts: {
         title: 'Ejemplo mínimo',
         code: '// así se ve el código\nfunction saludar(nombre) {\n\tif (nombre) {\n\t\treturn `Hola, ${nombre}`;\n\t}\n\treturn "Hola";\n}',
@@ -91,8 +91,8 @@ export async function createTestDeck(opts: { theme: Theme; voice: Voice }): Prom
       images: [],
     },
     {
-      id: 'fixture-seccion',
-      template: 'seccion',
+      id: 'fixture-section',
+      template: 'section',
       sectionStyle: 'accent',
       texts: { title: 'Sección nueva' },
       images: [],

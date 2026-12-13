@@ -199,7 +199,7 @@ export function Editor() {
 
   // Paste handling (capture phase so list paste wins over the editable's own handler):
   // images anywhere outside text fields; a pasted list inside slide text becomes
-  // one `frase` slide per item (one undo step for the whole paste).
+  // one `big-quote` slide per item (one undo step for the whole paste).
   useEffect(() => {
     const onPaste = (e: ClipboardEvent) => {
       const target = e.target as HTMLElement | null;
@@ -213,13 +213,13 @@ export function Editor() {
       }
       const editableEl = target?.closest?.('.zt-editable') as HTMLElement | null;
       const field = editableEl?.dataset.textField;
-      if (editableEl && field && field !== 'code' && slide && slide.template !== 'codigo') {
+      if (editableEl && field && field !== 'code' && slide && slide.template !== 'code') {
         const items = parsePastedList(e.clipboardData?.getData('text/plain') ?? '');
         if (items) {
           e.preventDefault();
           e.stopPropagation();
           const newSlides = items.map((item) => {
-            const s = createSlide('frase');
+            const s = createSlide('big-quote');
             s.texts = { title: item, ...(slide.texts.source ? { source: slide.texts.source } : {}) };
             return s;
           });
@@ -586,7 +586,7 @@ export function Editor() {
             ))}
           </select>
         </label>
-        {slide.template === 'titulo' && (
+        {slide.template === 'title' && (
           <label className="zt-field">
             {t('editor.anchor')}
             <select
@@ -601,7 +601,7 @@ export function Editor() {
             </select>
           </label>
         )}
-        {slide.template === 'seccion' && (
+        {slide.template === 'section' && (
           <label className="zt-field">
             {t('editor.sectionStyle')}
             <select
@@ -615,7 +615,7 @@ export function Editor() {
             </select>
           </label>
         )}
-        {slide.template.startsWith('imagen-texto') && (
+        {slide.template.startsWith('image-text') && (
           <label className="zt-check">
             <input
               type="checkbox"

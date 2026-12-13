@@ -6,10 +6,10 @@ const recipe = (obj: unknown) => JSON.stringify(obj);
 
 describe('parseRecipe', () => {
   it('parses a minimal recipe with defaults', () => {
-    const r = parseRecipe(recipe({ slides: [{ template: 'titulo', title: 'Hola' }] }), files);
+    const r = parseRecipe(recipe({ slides: [{ template: 'title', title: 'Hola' }] }), files);
     expect(r.theme).toBe('dark');
     expect(r.voice).toBe('syne');
-    expect(r.slides[0]).toMatchObject({ template: 'titulo', texts: { title: 'Hola' }, images: [] });
+    expect(r.slides[0]).toMatchObject({ template: 'title', texts: { title: 'Hola' }, images: [] });
   });
 
   it('accepts English template aliases', () => {
@@ -23,7 +23,7 @@ describe('parseRecipe', () => {
       }),
       files,
     );
-    expect(r.slides.map((s) => s.template)).toEqual(['imagen-full', 'frase', 'par-vertical']);
+    expect(r.slides.map((s) => s.template)).toEqual(['full-image', 'big-quote', 'image-pair-vertical']);
   });
 
   it('parses per-image objects and slide-level framing, with clamping', () => {
@@ -33,11 +33,11 @@ describe('parseRecipe', () => {
         voice: 'grotesk',
         slides: [
           {
-            template: 'imagen-texto-h',
+            template: 'image-text-horizontal',
             title: 'T',
             images: [{ file: 'foto.jpg', zoom: 99, focus: [2, -1], filter: 'black-and-white', caption: 'C' }],
           },
-          { template: 'imagen-full', image: 'grafico.png', entire: true },
+          { template: 'full-image', image: 'grafico.png', entire: true },
         ],
       }),
       files,
@@ -54,7 +54,7 @@ describe('parseRecipe', () => {
   });
 
   it('resolves images in subfolders by bare file name', () => {
-    const r = parseRecipe(recipe({ slides: [{ template: 'imagen-full', image: 'a.jpg' }] }), files);
+    const r = parseRecipe(recipe({ slides: [{ template: 'full-image', image: 'a.jpg' }] }), files);
     expect(r.slides[0]!.images[0]!.file).toBe('a.jpg');
   });
 
@@ -62,17 +62,17 @@ describe('parseRecipe', () => {
     expect(() =>
       parseRecipe(recipe({ slides: [{ template: 'diapositiva-magia' }] }), files),
     ).toThrowError(/slides\[0\]\.template/);
-    expect(() => parseRecipe(recipe({ theme: 'sepia', slides: [{ template: 'titulo' }] }), files)).toThrowError(
+    expect(() => parseRecipe(recipe({ theme: 'sepia', slides: [{ template: 'title' }] }), files)).toThrowError(
       /theme/,
     );
     expect(() =>
       parseRecipe(
-        recipe({ slides: [{ template: 'imagen-full', image: 'foto.jpg', filter: 'sepia' }] }),
+        recipe({ slides: [{ template: 'full-image', image: 'foto.jpg', filter: 'sepia' }] }),
         files,
       ),
     ).toThrowError(/filter/);
     expect(() =>
-      parseRecipe(recipe({ slides: [{ template: 'imagen-full', image: 'nope.jpg' }] }), files),
+      parseRecipe(recipe({ slides: [{ template: 'full-image', image: 'nope.jpg' }] }), files),
     ).toThrowError(/slides\[0\]\.images\[0\].*not in the package/);
   });
 
@@ -80,7 +80,7 @@ describe('parseRecipe', () => {
     expect(() => parseRecipe(recipe({ slides: [] }), files)).toThrowError(/non-empty/);
     expect(() =>
       parseRecipe(
-        recipe({ slides: [{ template: 'imagen-full', images: ['foto.jpg', 'grafico.png'] }] }),
+        recipe({ slides: [{ template: 'full-image', images: ['foto.jpg', 'grafico.png'] }] }),
         files,
       ),
     ).toThrowError(/at most 1/);
@@ -91,9 +91,9 @@ describe('parseRecipe', () => {
     const r = parseRecipe(
       recipe({
         slides: [
-          { template: 'titulo', anchor: 'bottom' },
-          { template: 'frase', anchor: 'top', title: 'x' },
-          { template: 'seccion', sectionStyle: 'accent', title: 'S' },
+          { template: 'title', anchor: 'bottom' },
+          { template: 'big-quote', anchor: 'top', title: 'x' },
+          { template: 'section', sectionStyle: 'accent', title: 'S' },
         ],
       }),
       files,

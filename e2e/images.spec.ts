@@ -62,7 +62,7 @@ async function storedAssets(page: Page) {
 async function gotoFullImage(page: Page) {
   await page.goto('/');
   await page.locator('[data-slide-ready="true"]').first().waitFor({ timeout: 20_000 });
-  await page.getByLabel('Template').selectOption('imagen-full');
+  await page.getByLabel('Template').selectOption('full-image');
   await expect(page.locator('.zt-stage .zt-image-box[data-image-slot="0"]')).toBeVisible();
 }
 

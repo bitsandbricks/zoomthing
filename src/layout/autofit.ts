@@ -23,7 +23,7 @@ export interface FitOptions {
 
 /**
  * Safety factor: canvas measurement and DOM layout can differ by a few px.
- * Fitting at 100% of the width can still wrap in the browser (see dato capture),
+ * Fitting at 100% of the width can still wrap in the browser (see big-number capture),
  * so search within 99% of the box width.
  */
 const WIDTH_SAFETY = 0.99;

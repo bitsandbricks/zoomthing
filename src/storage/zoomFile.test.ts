@@ -7,7 +7,7 @@ const asset: Asset = { id: 'abc123', mime: 'image/png', width: 640, height: 480 
 
 function deckWithImage() {
   const deck = createDeck({ title: 'Mi presentación' });
-  const slide = createSlide('imagen-full');
+  const slide = createSlide('full-image');
   slide.images[0] = { assetId: asset.id, fit: 'cover', zoom: 1.5, focusX: 0.4, focusY: 0.6, filter: 'bw', caption: 'Hola' };
   deck.slides[0] = slide;
   deck.assets[asset.id] = asset;

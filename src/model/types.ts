@@ -2,30 +2,30 @@ export type Theme = 'dark' | 'light';
 export type Voice = 'syne' | 'instrument' | 'grotesk';
 
 export const TEMPLATE_IDS = [
-  'titulo',
-  'imagen-full',
-  'par-horizontal',
-  'par-vertical',
-  'imagen-texto-h',
-  'imagen-texto-v',
-  'frase',
-  'dato',
-  'codigo',
-  'seccion',
+  'title',
+  'full-image',
+  'image-pair-horizontal',
+  'image-pair-vertical',
+  'image-text-horizontal',
+  'image-text-vertical',
+  'big-quote',
+  'big-number',
+  'code',
+  'section',
 ] as const;
 export type TemplateId = (typeof TEMPLATE_IDS)[number];
 
 export const templateImageCounts: Record<TemplateId, number> = {
-  titulo: 0,
-  'imagen-full': 1,
-  'par-horizontal': 2,
-  'par-vertical': 2,
-  'imagen-texto-h': 1,
-  'imagen-texto-v': 1,
-  frase: 0,
-  dato: 0,
-  codigo: 0,
-  seccion: 0,
+  title: 0,
+  'full-image': 1,
+  'image-pair-horizontal': 2,
+  'image-pair-vertical': 2,
+  'image-text-horizontal': 1,
+  'image-text-vertical': 1,
+  'big-quote': 0,
+  'big-number': 0,
+  code: 0,
+  section: 0,
 };
 
 export type TextField = 'title' | 'body' | 'source' | 'code';

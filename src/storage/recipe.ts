@@ -38,22 +38,33 @@ const VOICES: Voice[] = ['syne', 'instrument', 'grotesk'];
 const TEXT_FIELDS: TextField[] = ['title', 'body', 'source', 'code'];
 
 const TEMPLATE_ALIASES: Record<string, string> = {
-  title: 'titulo',
-  'full-image': 'imagen-full',
-  'image-pair-horizontal': 'par-horizontal',
-  'image-pair-vertical': 'par-vertical',
-  'pair-horizontal': 'par-horizontal',
-  'pair-vertical': 'par-vertical',
-  'image-text-horizontal': 'imagen-texto-h',
-  'image-text-vertical': 'imagen-texto-v',
-  'image-plus-text-horizontal': 'imagen-texto-h',
-  'image-plus-text-vertical': 'imagen-texto-v',
-  'big-quote': 'frase',
-  quote: 'frase',
-  'big-number': 'dato',
-  number: 'dato',
-  code: 'codigo',
-  section: 'seccion',
+  // Legacy Spanish IDs (pre-rename decks/recipes).
+  titulo: 'title',
+  'imagen-full': 'full-image',
+  'par-horizontal': 'image-pair-horizontal',
+  'par-vertical': 'image-pair-vertical',
+  'imagen-texto-h': 'image-text-horizontal',
+  'imagen-texto-v': 'image-text-vertical',
+  frase: 'big-quote',
+  dato: 'big-number',
+  codigo: 'code',
+  seccion: 'section',
+  title: 'title',
+  'full-image': 'full-image',
+  'image-pair-horizontal': 'image-pair-horizontal',
+  'image-pair-vertical': 'image-pair-vertical',
+  'pair-horizontal': 'image-pair-horizontal',
+  'pair-vertical': 'image-pair-vertical',
+  'image-text-horizontal': 'image-text-horizontal',
+  'image-text-vertical': 'image-text-vertical',
+  'image-plus-text-horizontal': 'image-text-horizontal',
+  'image-plus-text-vertical': 'image-text-vertical',
+  'big-quote': 'big-quote',
+  quote: 'big-quote',
+  'big-number': 'big-number',
+  number: 'big-number',
+  code: 'code',
+  section: 'section',
 };
 
 function isRecord(v: unknown): v is Record<string, unknown> {
@@ -88,8 +99,8 @@ function resolveTemplate(raw: unknown, index: number, orientation: unknown): Tem
   if ((TEMPLATE_IDS as readonly string[]).includes(normalized)) return normalized as TemplateId;
   if (normalized === 'image-pair' || normalized === 'image-plus-text' || normalized === 'image-text') {
     const vertical = orientation === 'vertical';
-    if (normalized === 'image-pair') return vertical ? 'par-vertical' : 'par-horizontal';
-    return vertical ? 'imagen-texto-v' : 'imagen-texto-h';
+    if (normalized === 'image-pair') return vertical ? 'image-pair-vertical' : 'image-pair-horizontal';
+    return vertical ? 'image-text-vertical' : 'image-text-horizontal';
   }
   const alias = TEMPLATE_ALIASES[normalized];
   if (alias) return alias as TemplateId;
@@ -204,7 +215,7 @@ export function parseRecipe(text: string, availableFiles: ReadonlySet<string>): 
     } else if (entry.image !== undefined) {
       refsRaw = [entry.image];
     }
-    const cap = { titulo: 0, 'imagen-full': 1, 'par-horizontal': 2, 'par-vertical': 2, 'imagen-texto-h': 1, 'imagen-texto-v': 1, frase: 0, dato: 0, codigo: 0, seccion: 0 }[template];
+    const cap = { title: 0, 'full-image': 1, 'image-pair-horizontal': 2, 'image-pair-vertical': 2, 'image-text-horizontal': 1, 'image-text-vertical': 1, 'big-quote': 0, 'big-number': 0, code: 0, section: 0 }[template];
     if (refsRaw.length > cap) {
       throw new RecipeError(`${path} (${template}) takes at most ${cap} image(s), got ${refsRaw.length}.`);
     }
@@ -214,9 +225,9 @@ export function parseRecipe(text: string, availableFiles: ReadonlySet<string>): 
 
     return {
       template,
-      anchor: template === 'titulo' ? anchor : undefined,
-      swapped: template.startsWith('imagen-texto') && typeof entry.swapped === 'boolean' ? entry.swapped : undefined,
-      sectionStyle: template === 'seccion' ? sectionStyle : undefined,
+      anchor: template === 'title' ? anchor : undefined,
+      swapped: template.startsWith('image-text') && typeof entry.swapped === 'boolean' ? entry.swapped : undefined,
+      sectionStyle: template === 'section' ? sectionStyle : undefined,
       texts,
       images,
     };

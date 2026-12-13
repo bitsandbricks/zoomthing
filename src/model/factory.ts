@@ -29,9 +29,9 @@ export function withTemplate(slide: Slide, template: TemplateId): Slide {
     ...slide,
     template,
     images,
-    anchor: template === 'titulo' ? slide.anchor : undefined,
-    swapped: template.startsWith('imagen-texto') ? slide.swapped : undefined,
-    sectionStyle: template === 'seccion' ? slide.sectionStyle : undefined,
+    anchor: template === 'title' ? slide.anchor : undefined,
+    swapped: template.startsWith('image-text') ? slide.swapped : undefined,
+    sectionStyle: template === 'section' ? slide.sectionStyle : undefined,
   };
 }
 
@@ -42,7 +42,7 @@ export function createDeck(opts?: { title?: string; theme?: Theme; voice?: Voice
     title: opts?.title ?? 'Untitled deck',
     theme: opts?.theme ?? 'dark',
     voice: opts?.voice ?? 'syne',
-    slides: [createSlide('titulo')],
+    slides: [createSlide('title')],
     assets: {},
   };
 }

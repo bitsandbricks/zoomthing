@@ -34,7 +34,7 @@ test('ODP export of the current deck (text, image+caption, fit chart, code)', as
   await page.goto('/');
   await page.locator('[data-slide-ready="true"]').first().waitFor({ timeout: 20_000 });
 
-  // Slide 1: titulo with accents.
+  // Slide 1: title with accents.
   const title = page.locator('.zt-stage .zt-editable').first();
   await title.click();
   await page.keyboard.type('Título con tildes y eñes');
@@ -42,7 +42,7 @@ test('ODP export of the current deck (text, image+caption, fit chart, code)', as
 
   // Slide 2: full image with caption.
   await page.keyboard.press('Alt+n');
-  await page.getByLabel('Template').selectOption('imagen-full');
+  await page.getByLabel('Template').selectOption('full-image');
   await addImage(
     page,
     await canvasPng(
@@ -59,7 +59,7 @@ test('ODP export of the current deck (text, image+caption, fit chart, code)', as
 
   // Slide 3: transparent chart in Fit mode.
   await page.keyboard.press('Alt+n');
-  await page.getByLabel('Template').selectOption('imagen-texto-v');
+  await page.getByLabel('Template').selectOption('image-text-vertical');
   await addImage(
     page,
     await canvasPng(
@@ -74,7 +74,7 @@ test('ODP export of the current deck (text, image+caption, fit chart, code)', as
 
   // Slide 4: code with a tab-indented line.
   await page.keyboard.press('Alt+n');
-  await page.getByLabel('Template').selectOption('codigo');
+  await page.getByLabel('Template').selectOption('code');
   const codeTitle = page.locator('.zt-stage .zt-editable').first();
   await codeTitle.click();
   await page.keyboard.type('Ejemplo');

@@ -15,10 +15,10 @@ because templates are fixed.
   "theme": "dark",
   "voice": "syne",
   "slides": [
-    { "template": "titulo", "title": "Sistemas y entorno", "body": "Una bajada breve" },
-    { "template": "imagen-texto-h", "image": "aula.jpg", "zoom": 1.4,
+    { "template": "title", "title": "Sistemas y entorno", "body": "Una bajada breve" },
+    { "template": "image-text-horizontal", "image": "aula.jpg", "zoom": 1.4,
       "focus": [0.4, 0.5], "filter": "bw", "caption": "El aula", "title": "Texto junto a la imagen" },
-    { "template": "frase", "title": "«La claridad es una forma de respeto»", "source": "Anónimo" }
+    { "template": "big-quote", "title": "«La claridad es una forma de respeto»", "source": "Anónimo" }
   ]
 }
 ```
@@ -36,16 +36,16 @@ Text fields are `title`, `body`, `source`, `code`. Only the listed ones are show
 
 | `template` | Text fields | Notes |
 | --- | --- | --- |
-| `titulo` | `title`, `body` | `anchor`: `"top"` \| `"middle"` \| `"bottom"` |
-| `imagen-full` | — | one image |
-| `par-horizontal` | — | `images: ["a.jpg", "b.jpg"]` |
-| `par-vertical` | — | `images: ["a.jpg", "b.jpg"]` |
-| `imagen-texto-h` | `title`, `body` | `swapped: true` puts text left of the image |
-| `imagen-texto-v` | `title`, `body` | `swapped: true` puts text above the image |
-| `frase` | `title`, `source` (attribution) | — |
-| `dato` | `title` (the number), `body` (context), `source` (data source) | — |
-| `codigo` | `title`, `code` | `code` keeps indentation (spaces/tabs), never wraps |
-| `seccion` | `title` | `sectionStyle`: `"inverted"` (default) or `"accent"` |
+| `title` | `title`, `body` | `anchor`: `"top"` \| `"middle"` \| `"bottom"` |
+| `full-image` | — | one image |
+| `image-pair-horizontal` | — | `images: ["a.jpg", "b.jpg"]` |
+| `image-pair-vertical` | — | `images: ["a.jpg", "b.jpg"]` |
+| `image-text-horizontal` | `title`, `body` | `swapped: true` puts text left of the image |
+| `image-text-vertical` | `title`, `body` | `swapped: true` puts text above the image |
+| `big-quote` | `title`, `source` (attribution) | — |
+| `big-number` | `title` (the number), `body` (context), `source` (data source) | — |
+| `code` | `title`, `code` | `code` keeps indentation (spaces/tabs), never wraps |
+| `section` | `title` | `sectionStyle`: `"inverted"` (default) or `"accent"` |
 
 English aliases also work: `title`, `full-image`, `image-pair` (+ `orientation`),
 `big-quote`, `big-number`, `code`, `section`.
@@ -74,13 +74,13 @@ to the (single) image. Supported images: JPEG, PNG, WebP, SVG.
 
 Templates auto-fit text, so **length is the constraint**, not layout:
 
-- `titulo` titles: up to ~8 words fit largest; long titles shrink to fit.
+- `title` titles: up to ~8 words fit largest; long titles shrink to fit.
   `body` is one short supporting line (36px).
-- `dato`: the number is huge (up to 480px) — keep it to a few characters
+- `big-number`: the number is huge (up to 480px) — keep it to a few characters
   (`72 %`, `3,2×`, `12000`); context `body` is 1–2 lines.
-- `frase`: a short quote works best (auto-fits 72–160px); keep `source` to one line.
-- `codigo`: keep lines short (< ~45 characters) so they stay readable at 28–40px.
-- `imagen-texto-*`: short title + optionally one short `body` line.
+- `big-quote`: a short quote works best (auto-fits 72–160px); keep `source` to one line.
+- `code`: keep lines short (< ~45 characters) so they stay readable at 28–40px.
+- `image-text-*`: short title + optionally one short `body` line.
 - If text overflows even at minimum size, the editor offers **Split slide** —
   but better to write shorter from the start.
 
@@ -115,11 +115,11 @@ grafico.png
   "theme": "dark",
   "voice": "grotesk",
   "slides": [
-    { "template": "titulo", "anchor": "middle", "title": "Un título claro", "body": "Y una bajada breve" },
-    { "template": "imagen-full", "image": "foto.jpg", "zoom": 1.3, "focus": [0.5, 0.4], "caption": "Foto de ejemplo", "credit": "Archivo propio" },
-    { "template": "imagen-texto-v", "image": "grafico.png", "fit": "contain", "title": "El gráfico entero" },
-    { "template": "codigo", "title": "Ejemplo de código", "code": "function hola() {\n\treturn 'mundo';\n}" },
-    { "template": "seccion", "sectionStyle": "accent", "title": "Sección nueva" }
+    { "template": "title", "anchor": "middle", "title": "Un título claro", "body": "Y una bajada breve" },
+    { "template": "full-image", "image": "foto.jpg", "zoom": 1.3, "focus": [0.5, 0.4], "caption": "Foto de ejemplo", "credit": "Archivo propio" },
+    { "template": "image-text-vertical", "image": "grafico.png", "fit": "contain", "title": "El gráfico entero" },
+    { "template": "code", "title": "Ejemplo de código", "code": "function hola() {\n\treturn 'mundo';\n}" },
+    { "template": "section", "sectionStyle": "accent", "title": "Sección nueva" }
   ]
 }
 ```

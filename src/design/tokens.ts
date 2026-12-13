@@ -30,7 +30,7 @@ export function themeColors(theme: Theme): ThemeColors {
   return THEMES[theme];
 }
 
-/** Effective colors for a slide: `seccion` can invert the deck theme or use the accent as full background. */
+/** Effective colors for a slide: `section` can invert the deck theme or use the accent as full background. */
 export function sectionColors(theme: Theme, style: 'inverted' | 'accent'): ThemeColors {
   const base = THEMES[theme];
   if (style === 'accent') return { bg: base.accent, fg: '#FFFFFF', accent: base.accent };

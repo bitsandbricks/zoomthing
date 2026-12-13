@@ -25,7 +25,7 @@ test('PDF: print view has one page per slide, selectable text and baked images',
   await page.goto('/');
   await page.locator('[data-slide-ready="true"]').first().waitFor({ timeout: 20_000 });
 
-  // Slide 1: titulo with Spanish text.
+  // Slide 1: title with Spanish text.
   const title = page.locator('.zt-stage .zt-editable').first();
   await title.click();
   await page.keyboard.type('Título con tildes y eñes');
@@ -33,7 +33,7 @@ test('PDF: print view has one page per slide, selectable text and baked images',
 
   // Slide 2: full image.
   await page.keyboard.press('Alt+n');
-  await page.getByLabel('Template').selectOption('imagen-full');
+  await page.getByLabel('Template').selectOption('full-image');
   await page.locator('input[type="file"][accept^="image/"]').setInputFiles({
     name: 'foto.png',
     mimeType: 'image/png',
@@ -43,7 +43,7 @@ test('PDF: print view has one page per slide, selectable text and baked images',
 
   // Slide 3: code with indentation.
   await page.keyboard.press('Alt+n');
-  await page.getByLabel('Template').selectOption('codigo');
+  await page.getByLabel('Template').selectOption('code');
   const codeTitle = page.locator('.zt-stage .zt-editable').first();
   await codeTitle.click();
   await page.keyboard.type('Ejemplo');

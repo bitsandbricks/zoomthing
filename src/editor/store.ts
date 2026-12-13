@@ -222,7 +222,7 @@ export const useEditorStore = create<EditorState>()((set, get) => {
 
     addSlide: () => {
       const { deck, selectedSlideId } = get();
-      const slide = createSlide('titulo');
+      const slide = createSlide('title');
       const at = deck.slides.findIndex((s) => s.id === selectedSlideId);
       const slides = [...deck.slides];
       slides.splice(at >= 0 ? at + 1 : slides.length, 0, slide);
@@ -246,7 +246,7 @@ export const useEditorStore = create<EditorState>()((set, get) => {
       const at = deck.slides.findIndex((s) => s.id === slideId);
       if (at < 0) return;
       let slides = deck.slides.filter((s) => s.id !== slideId);
-      if (!slides.length) slides = [createSlide('titulo')];
+      if (!slides.length) slides = [createSlide('title')];
       commit({ ...deck, slides });
       if (selectedSlideId === slideId) {
         set({ selectedSlideId: slides[Math.min(at, slides.length - 1)]!.id });

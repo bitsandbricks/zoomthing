@@ -37,7 +37,7 @@ describe('template geometry (plan §6)', () => {
   });
 
   it('full-bleed image respects the 24px margin', () => {
-    const [b] = templateDef('imagen-full').boxesForSlide(blank('imagen-full')).images;
+    const [b] = templateDef('full-image').boxesForSlide(blank('full-image')).images;
     expect(b).toEqual({ x: IMAGE_MARGIN, y: IMAGE_MARGIN, w: 1872, h: 1032 });
   });
 
@@ -53,19 +53,19 @@ describe('template geometry (plan §6)', () => {
       templateDef(id)
         .boxesForSlide(blank(id))
         .texts.find((t) => t.field === field);
-    expect(range('titulo')).toMatchObject({ min: 96, max: 240 });
-    expect(range('imagen-texto-h')).toMatchObject({ min: 64, max: 128 });
-    expect(range('imagen-texto-v')).toMatchObject({ min: 64, max: 96 });
-    expect(range('frase')).toMatchObject({ min: 72, max: 160 });
-    expect(range('dato')).toMatchObject({ min: 200, max: 480 });
-    expect(range('codigo')).toMatchObject({ min: 56, max: 72 });
-    expect(range('codigo', 'code')).toMatchObject({ min: 28, max: 40 });
-    expect(range('seccion')).toMatchObject({ min: 120, max: 240 });
+    expect(range('title')).toMatchObject({ min: 96, max: 240 });
+    expect(range('image-text-horizontal')).toMatchObject({ min: 64, max: 128 });
+    expect(range('image-text-vertical')).toMatchObject({ min: 64, max: 96 });
+    expect(range('big-quote')).toMatchObject({ min: 72, max: 160 });
+    expect(range('big-number')).toMatchObject({ min: 200, max: 480 });
+    expect(range('code')).toMatchObject({ min: 56, max: 72 });
+    expect(range('code', 'code')).toMatchObject({ min: 28, max: 40 });
+    expect(range('section')).toMatchObject({ min: 120, max: 240 });
   });
 
   it('swapped image-texto-h mirrors the columns exactly', () => {
-    const normal = templateDef('imagen-texto-h').boxesForSlide(blank('imagen-texto-h'));
-    const swapped = templateDef('imagen-texto-h').boxesForSlide(blank('imagen-texto-h', { swapped: true }));
+    const normal = templateDef('image-text-horizontal').boxesForSlide(blank('image-text-horizontal'));
+    const swapped = templateDef('image-text-horizontal').boxesForSlide(blank('image-text-horizontal', { swapped: true }));
     expect(normal.images[0]).toEqual({ x: 24, y: 24, w: 1116, h: 1032 });
     expect(swapped.images[0]).toEqual({ x: 780, y: 24, w: 1116, h: 1032 });
     expect(swapped.texts[0]!.box).toEqual({ x: 96, y: 96, w: 588, h: 888 });

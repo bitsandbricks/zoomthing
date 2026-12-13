@@ -15,31 +15,31 @@ const slot = (assetId: string, extra: Partial<ImageSlot> = {}): ImageSlot => ({
 
 describe('canTransition', () => {
   it('accepts same template and same images with different framing', () => {
-    const a = createSlide('imagen-full');
+    const a = createSlide('full-image');
     a.images[0] = slot('asset1', { zoom: 1 });
-    const b = createSlide('imagen-full');
+    const b = createSlide('full-image');
     b.images[0] = slot('asset1', { zoom: 3, focusX: 0.2 });
     expect(canTransition(a, b)).toBe(true);
   });
 
   it('rejects different templates, images, fits or missing images', () => {
-    const a = createSlide('imagen-full');
+    const a = createSlide('full-image');
     a.images[0] = slot('asset1');
-    const diffTpl = createSlide('imagen-texto-h');
+    const diffTpl = createSlide('image-text-horizontal');
     diffTpl.images[0] = slot('asset1');
     expect(canTransition(a, diffTpl)).toBe(false);
 
-    const diffAsset = createSlide('imagen-full');
+    const diffAsset = createSlide('full-image');
     diffAsset.images[0] = slot('asset2');
     expect(canTransition(a, diffAsset)).toBe(false);
 
-    const diffFit = createSlide('imagen-full');
+    const diffFit = createSlide('full-image');
     diffFit.images[0] = slot('asset1', { fit: 'contain' });
     expect(canTransition(a, diffFit)).toBe(false);
 
-    const empty = createSlide('imagen-full');
+    const empty = createSlide('full-image');
     expect(canTransition(a, empty)).toBe(false);
-    expect(canTransition(createSlide('titulo'), createSlide('titulo'))).toBe(false);
+    expect(canTransition(createSlide('title'), createSlide('title'))).toBe(false);
   });
 });
 

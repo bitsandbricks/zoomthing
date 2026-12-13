@@ -34,10 +34,10 @@ export interface TemplateDef {
 const FULL_IMG: Box = { x: 24, y: 24, w: 1872, h: 1032 };
 
 export const TEMPLATES: Record<TemplateId, TemplateDef> = {
-  titulo: {
-    id: 'titulo',
+  title: {
+    id: 'title',
     nameKey: 'title',
-    imageCount: templateImageCounts.titulo,
+    imageCount: templateImageCounts.title,
     boxesForSlide: () => ({
       images: [],
       texts: [
@@ -46,16 +46,16 @@ export const TEMPLATES: Record<TemplateId, TemplateDef> = {
       ],
     }),
   },
-  'imagen-full': {
-    id: 'imagen-full',
+  'full-image': {
+    id: 'full-image',
     nameKey: 'fullImage',
-    imageCount: templateImageCounts['imagen-full'],
+    imageCount: templateImageCounts['full-image'],
     boxesForSlide: () => ({ images: [FULL_IMG], texts: [] }),
   },
-  'par-horizontal': {
-    id: 'par-horizontal',
+  'image-pair-horizontal': {
+    id: 'image-pair-horizontal',
     nameKey: 'imagePairHorizontal',
-    imageCount: templateImageCounts['par-horizontal'],
+    imageCount: templateImageCounts['image-pair-horizontal'],
     boxesForSlide: () => ({
       images: [
         { x: 24, y: 24, w: 924, h: 1032 },
@@ -64,10 +64,10 @@ export const TEMPLATES: Record<TemplateId, TemplateDef> = {
       texts: [],
     }),
   },
-  'par-vertical': {
-    id: 'par-vertical',
+  'image-pair-vertical': {
+    id: 'image-pair-vertical',
     nameKey: 'imagePairVertical',
-    imageCount: templateImageCounts['par-vertical'],
+    imageCount: templateImageCounts['image-pair-vertical'],
     boxesForSlide: () => ({
       images: [
         { x: 24, y: 24, w: 1872, h: 504 },
@@ -76,10 +76,10 @@ export const TEMPLATES: Record<TemplateId, TemplateDef> = {
       texts: [],
     }),
   },
-  'imagen-texto-h': {
-    id: 'imagen-texto-h',
+  'image-text-horizontal': {
+    id: 'image-text-horizontal',
     nameKey: 'imageTextHorizontal',
-    imageCount: templateImageCounts['imagen-texto-h'],
+    imageCount: templateImageCounts['image-text-horizontal'],
     boxesForSlide: (slide) =>
       slide.swapped
         ? {
@@ -97,10 +97,10 @@ export const TEMPLATES: Record<TemplateId, TemplateDef> = {
             ],
           },
   },
-  'imagen-texto-v': {
-    id: 'imagen-texto-v',
+  'image-text-vertical': {
+    id: 'image-text-vertical',
     nameKey: 'imageTextVertical',
-    imageCount: templateImageCounts['imagen-texto-v'],
+    imageCount: templateImageCounts['image-text-vertical'],
     boxesForSlide: (slide) =>
       slide.swapped
         ? {
@@ -118,10 +118,10 @@ export const TEMPLATES: Record<TemplateId, TemplateDef> = {
             ],
           },
   },
-  frase: {
-    id: 'frase',
+  'big-quote': {
+    id: 'big-quote',
     nameKey: 'bigQuote',
-    imageCount: templateImageCounts.frase,
+    imageCount: templateImageCounts['big-quote'],
     boxesForSlide: () => ({
       images: [],
       texts: [
@@ -130,10 +130,10 @@ export const TEMPLATES: Record<TemplateId, TemplateDef> = {
       ],
     }),
   },
-  dato: {
-    id: 'dato',
+  'big-number': {
+    id: 'big-number',
     nameKey: 'bigNumber',
-    imageCount: templateImageCounts.dato,
+    imageCount: templateImageCounts['big-number'],
     boxesForSlide: () => ({
       images: [],
       texts: [
@@ -143,10 +143,10 @@ export const TEMPLATES: Record<TemplateId, TemplateDef> = {
       ],
     }),
   },
-  codigo: {
-    id: 'codigo',
+  code: {
+    id: 'code',
     nameKey: 'code',
-    imageCount: templateImageCounts.codigo,
+    imageCount: templateImageCounts.code,
     boxesForSlide: () => ({
       images: [],
       texts: [
@@ -155,10 +155,10 @@ export const TEMPLATES: Record<TemplateId, TemplateDef> = {
       ],
     }),
   },
-  seccion: {
-    id: 'seccion',
+  section: {
+    id: 'section',
     nameKey: 'section',
-    imageCount: templateImageCounts.seccion,
+    imageCount: templateImageCounts.section,
     boxesForSlide: () => ({
       images: [],
       texts: [

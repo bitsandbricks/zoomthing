@@ -160,7 +160,7 @@ export async function generateOdp(pages: OdpPageInput[], options: GenerateOdpOpt
     const slide = page.slide;
     const voice = VOICES[page.voice];
     const colors: ThemeColors =
-      slide.template === 'seccion'
+      slide.template === 'section'
         ? sectionColors(page.theme, slide.sectionStyle ?? 'inverted')
         : themeColors(page.theme);
     const geom = templateDef(slide.template).boxesForSlide(slide);
@@ -207,7 +207,7 @@ export async function generateOdp(pages: OdpPageInput[], options: GenerateOdpOpt
     }
 
     const isStacked =
-      slide.template === 'titulo' || slide.template === 'seccion' || slide.template.startsWith('imagen-texto');
+      slide.template === 'title' || slide.template === 'section' || slide.template.startsWith('image-text');
     if (isStacked) {
       const titleSlot = geom.texts.find((s) => s.field === 'title');
       const bodySlot = geom.texts.find((s) => s.field === 'body');
@@ -230,7 +230,7 @@ export async function generateOdp(pages: OdpPageInput[], options: GenerateOdpOpt
         const bodyH = bodyFit ? bodyFit.lines.length * SMALL_TEXT_PX * SMALL_LINE_HEIGHT : 0;
         const totalH = titleH + (bodyFit ? 40 + bodyH : 0);
         const anchor =
-          slide.template === 'seccion' ? 'bottom' : slide.template === 'titulo' ? (slide.anchor ?? 'top') : 'top';
+          slide.template === 'section' ? 'bottom' : slide.template === 'title' ? (slide.anchor ?? 'top') : 'top';
         const startY =
           anchor === 'bottom'
             ? titleSlot.box.y + titleSlot.box.h - totalH

@@ -2,16 +2,16 @@ import { mkdirSync } from 'node:fs';
 import { test, expect } from '@playwright/test';
 
 const TEMPLATES = [
-  'titulo',
-  'imagen-full',
-  'par-horizontal',
-  'par-vertical',
-  'imagen-texto-h',
-  'imagen-texto-v',
-  'frase',
-  'dato',
-  'codigo',
-  'seccion',
+  'title',
+  'full-image',
+  'image-pair-horizontal',
+  'image-pair-vertical',
+  'image-text-horizontal',
+  'image-text-vertical',
+  'big-quote',
+  'big-number',
+  'code',
+  'section',
 ] as const;
 const THEMES = ['dark', 'light'] as const;
 const VOICES = ['syne', 'instrument', 'grotesk'] as const;

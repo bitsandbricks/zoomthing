@@ -71,13 +71,13 @@ test('present: keyboard nav, zoom transition, live zoom does not modify the deck
   const png = await pngBuffer(page);
 
   // Slide 1: full image, framing zoom 1, caption "First".
-  await page.getByLabel('Template').selectOption('imagen-full');
+  await page.getByLabel('Template').selectOption('full-image');
   await addPng(page, png);
   await setCaption(page, 'First');
 
   // Slide 2: same image (deduped), editor-zoomed framing, caption "Second".
   await page.keyboard.press('Alt+n');
-  await page.getByLabel('Template').selectOption('imagen-full');
+  await page.getByLabel('Template').selectOption('full-image');
   await addPng(page, png);
   await setCaption(page, 'Second');
   const box2 = stageBox(page);

@@ -125,7 +125,7 @@ export function Slide({
   const fontsReady = useFontsReady();
   const voice = VOICES[deck.voice];
   const colors =
-    slide.template === 'seccion'
+    slide.template === 'section'
       ? sectionColors(deck.theme, slide.sectionStyle ?? 'inverted')
       : themeColors(deck.theme);
   const geom = templateDef(slide.template).boxesForSlide(slide);
@@ -330,7 +330,7 @@ export function Slide({
     );
   };
 
-  /** titulo / imagen-texto: title (display) stacked over body (36px) in one anchored block. */
+  /** title / image-text: title (display) stacked over body (36px) in one anchored block. */
   const renderStacked = (anchor: 'top' | 'middle' | 'bottom') => {
     const titleSlot = slotOf('title');
     if (!titleSlot) return null;
@@ -400,9 +400,9 @@ export function Slide({
   // Stacked templates share one box between title and body, so overflow must be
   // judged on the combined height at minimum title size, not on each slot alone.
   const isStackedTemplate =
-    slide.template === 'titulo' ||
-    slide.template === 'seccion' ||
-    slide.template.startsWith('imagen-texto');
+    slide.template === 'title' ||
+    slide.template === 'section' ||
+    slide.template.startsWith('image-text');
   let stackedOverflow = false;
   if (isStackedTemplate) {
     const titleSlot = slotOf('title');
@@ -497,12 +497,12 @@ export function Slide({
         );
       })}
 
-      {slide.template === 'titulo' && renderStacked(slide.anchor ?? 'top')}
-      {slide.template === 'seccion' && renderStacked('bottom')}
-      {(slide.template === 'imagen-texto-h' || slide.template === 'imagen-texto-v') && renderStacked('top')}
-      {slide.template === 'frase' && geom.texts.map(renderSlot)}
-      {slide.template === 'dato' && geom.texts.map(renderSlot)}
-      {slide.template === 'codigo' && geom.texts.map(renderSlot)}
+      {slide.template === 'title' && renderStacked(slide.anchor ?? 'top')}
+      {slide.template === 'section' && renderStacked('bottom')}
+      {(slide.template === 'image-text-horizontal' || slide.template === 'image-text-vertical') && renderStacked('top')}
+      {slide.template === 'big-quote' && geom.texts.map(renderSlot)}
+      {slide.template === 'big-number' && geom.texts.map(renderSlot)}
+      {slide.template === 'code' && geom.texts.map(renderSlot)}
 
       {editable && anyOverflow && (
         <button

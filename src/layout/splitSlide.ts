@@ -94,9 +94,9 @@ function slotOverflow(slot: TextSlotDef, text: string, fitHeight: number, deck: 
 export function findSlideSplit(deck: Deck, slide: Slide): SlideSplit | null {
   const geom = templateDef(slide.template).boxesForSlide(slide);
   const isStacked =
-    slide.template === 'titulo' ||
-    slide.template === 'seccion' ||
-    slide.template.startsWith('imagen-texto');
+    slide.template === 'title' ||
+    slide.template === 'section' ||
+    slide.template.startsWith('image-text');
 
   for (const slot of geom.texts) {
     const text = slide.texts[slot.field] ?? '';

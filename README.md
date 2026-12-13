@@ -70,9 +70,9 @@ drop the zip onto ZOOMthing. That's it — the app builds the deck for you.
   "theme": "dark",
   "voice": "syne",
   "slides": [
-    { "template": "titulo", "title": "Sistemas y entorno", "body": "Una bajada breve" },
-    { "template": "imagen-full", "image": "aula.jpg", "caption": "El aula" },
-    { "template": "frase", "title": "«La claridad es una forma de respeto»", "source": "Anónimo" }
+    { "template": "title", "title": "Sistemas y entorno", "body": "Una bajada breve" },
+    { "template": "full-image", "image": "aula.jpg", "caption": "El aula" },
+    { "template": "big-quote", "title": "«La claridad es una forma de respeto»", "source": "Anónimo" }
   ]
 }
 ```

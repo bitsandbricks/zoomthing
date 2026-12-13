@@ -30,7 +30,7 @@ test('.zoom round-trip, recent decks, and invalid file handling', async ({ page 
   await gotoEditor(page);
   await page.locator('.zt-title-input').fill('Viaje a la Patagonia');
   await page.keyboard.press('Enter');
-  await page.getByLabel('Template').selectOption('imagen-full');
+  await page.getByLabel('Template').selectOption('full-image');
   await page.locator('input[type="file"]').first().setInputFiles({
     name: 'foto.png',
     mimeType: 'image/png',
@@ -79,7 +79,7 @@ test('.zoom round-trip, recent decks, and invalid file handling', async ({ page 
   await expect(page.locator('.zt-stage .zt-image-box img')).toBeVisible({ timeout: 20_000 });
 });
 
-test('pasting a list creates one frase slide per item, undo reverts all', async ({ page }) => {
+test('pasting a list creates one big-quote slide per item, undo reverts all', async ({ page }) => {
   await gotoEditor(page);
   await page.evaluate(() => {
     const el = document.querySelector('.zt-stage .zt-editable')!;
@@ -170,8 +170,8 @@ test('LLM recipe zip opens via picker and via drop', async ({ page }) => {
       {
         title: 'Receta LLM',
         slides: [
-          { template: 'titulo', title: 'Desde la receta' },
-          { template: 'imagen-full', image: 'foto.png', caption: 'Foto de la receta' },
+          { template: 'title', title: 'Desde la receta' },
+          { template: 'full-image', image: 'foto.png', caption: 'Foto de la receta' },
         ],
       },
       { 'foto.png': new Uint8Array(png) },
@@ -187,7 +187,7 @@ test('LLM recipe zip opens via picker and via drop', async ({ page }) => {
   // Via drag & drop anywhere in the editor.
   const droppedB64 = recipeZip({
     title: 'Receta soltada',
-    slides: [{ template: 'frase', title: 'Hola desde el drop', source: 'Un autor' }],
+    slides: [{ template: 'big-quote', title: 'Hola desde el drop', source: 'Un autor' }],
   }).toString('base64');
   await page.evaluate(async (b64) => {
     const binary = atob(b64);
