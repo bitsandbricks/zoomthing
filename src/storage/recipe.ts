@@ -38,17 +38,6 @@ const VOICES: Voice[] = ['syne', 'instrument', 'grotesk'];
 const TEXT_FIELDS: TextField[] = ['title', 'body', 'source', 'code'];
 
 const TEMPLATE_ALIASES: Record<string, string> = {
-  // Legacy Spanish IDs (pre-rename decks/recipes).
-  titulo: 'title',
-  'imagen-full': 'full-image',
-  'par-horizontal': 'image-pair-horizontal',
-  'par-vertical': 'image-pair-vertical',
-  'imagen-texto-h': 'image-text-horizontal',
-  'imagen-texto-v': 'image-text-vertical',
-  frase: 'big-quote',
-  dato: 'big-number',
-  codigo: 'code',
-  seccion: 'section',
   title: 'title',
   'full-image': 'full-image',
   'image-pair-horizontal': 'image-pair-horizontal',

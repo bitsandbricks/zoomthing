@@ -74,15 +74,6 @@ describe('migrateDeck', () => {
   it('passes v1 through and rejects future versions', () => {
     const deck = createDeck();
     expect(migrateDeck(deck)).toBe(deck);
-  });
-
-  it('migrates legacy Spanish template IDs to English', () => {
-    const deck = createDeck();
-    deck.slides[0] = { ...deck.slides[0]!, template: 'titulo' as never };
-    deck.slides.push({ ...createSlide('big-quote'), template: 'frase' as never });
-    const migrated = migrateDeck(deck) as typeof deck;
-    expect(migrated.slides.map((s) => s.template)).toEqual(['title', 'big-quote']);
-    expect(validateDeck(migrated).ok).toBe(true);
     expect(() => migrateDeck({ schemaVersion: 99 })).toThrow(/Unsupported/);
     expect(() => migrateDeck({})).toThrow(/schemaVersion/);
     expect(() => migrateDeck(null)).toThrow(/not an object/);
