@@ -9,6 +9,8 @@ blank-canvas paralysis. Decks autosave locally in your browser, and you can
 connect Google Drive (optional) to save and open them from a `ZOOMthing`
 folder in your Drive, from any computer.
 
+![Six ZOOMthing slides - title, full image, image and text, big number, big quote and section](assets/showcase.png)
+
 ## Why ZOOMthing
 
 - **Opinionated by default.** Fixed templates, two themes (dark and light) and
