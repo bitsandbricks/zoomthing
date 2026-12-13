@@ -19,6 +19,16 @@ import { getAssetBlob as getStoredAssetBlob, listDecks, saveAssetBlob, saveDeck 
 import type { StoredDeck } from '../storage/db';
 import { assetUrlsRecord, getAssetBlob as getRegisteredBlob, registerAssetBlob } from '../storage/assetRegistry';
 import { serializeZoom, zoomFileName, ZoomFileError } from '../storage/zoomFile';
+import { isDriveConfigured, getAccessToken } from '../drive/googleApi';
+import {
+  downloadDriveFile,
+  ensureDriveFolder,
+  getDriveLink,
+  listZoomFiles,
+  saveDriveLink,
+  uploadDriveFile,
+} from '../drive/driveFiles';
+import type { DriveFileInfo } from '../drive/driveFiles';
 import { importDeckFile, RecipeError } from '../storage/importDeck';
 import { parsePastedList } from './pasteList';
 import { useEditorStore } from './store';
@@ -59,6 +69,10 @@ export function Editor() {
   const [hoverSlot, setHoverSlot] = useState<number | null>(null);
   const [zoomBusy, setZoomBusy] = useState(false);
   const [saveMenuOpen, setSaveMenuOpen] = useState(false);
+  const [driveBusy, setDriveBusy] = useState(false);
+  const [driveFiles, setDriveFiles] = useState<DriveFileInfo[] | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
+  const driveConfigured = isDriveConfigured();
   const [saveMenuPos, setSaveMenuPos] = useState<{ top: number; right: number } | null>(null);
   const saveMenuRef = useRef<HTMLDivElement>(null);
   const saveBtnRef = useRef<HTMLButtonElement>(null);
@@ -102,6 +116,12 @@ export function Editor() {
     const timer = setTimeout(() => setImageError(null), 6000);
     return () => clearTimeout(timer);
   }, [imageError]);
+
+  useEffect(() => {
+    if (!notice) return;
+    const timer = setTimeout(() => setNotice(null), 4000);
+    return () => clearTimeout(timer);
+  }, [notice]);
 
   // Save menu: close on outside click or Escape.
   useEffect(() => {
@@ -321,15 +341,19 @@ export function Editor() {
   };
   handleImportRef.current = handleZoomFile;
 
+  const buildDeckZoomBlob = async (target: Deck): Promise<Blob> => {
+    const blobs = new Map<string, Blob>();
+    for (const id of Object.keys(target.assets)) {
+      const blob = getRegisteredBlob(id) ?? (await getStoredAssetBlob(id).catch(() => undefined));
+      if (blob) blobs.set(id, blob);
+    }
+    return serializeZoom(target, blobs);
+  };
+
   const handleSaveZoom = async () => {
     setZoomBusy(true);
     try {
-      const blobs = new Map<string, Blob>();
-      for (const id of Object.keys(deck.assets)) {
-        const blob = getRegisteredBlob(id) ?? (await getStoredAssetBlob(id).catch(() => undefined));
-        if (blob) blobs.set(id, blob);
-      }
-      const file = await serializeZoom(deck, blobs);
+      const file = await buildDeckZoomBlob(deck);
       const url = URL.createObjectURL(file);
       const a = document.createElement('a');
       a.href = url;
@@ -369,6 +393,62 @@ export function Editor() {
     window.addEventListener('afterprint', onAfterPrint);
     return () => window.removeEventListener('afterprint', onAfterPrint);
   }, [printData]);
+
+  const handleSaveToDrive = async () => {
+    if (driveBusy) return;
+    setDriveBusy(true);
+    setImageError(null);
+    try {
+      const token = await getAccessToken();
+      const folderId = await ensureDriveFolder(token);
+      const name = zoomFileName(deck.title);
+      const blob = await buildDeckZoomBlob(deck);
+      const uploaded = await uploadDriveFile(token, folderId, name, blob, getDriveLink(deck.id)?.fileId);
+      saveDriveLink(deck.id, { fileId: uploaded.id, name: uploaded.name });
+      setNotice(t('drive.saved'));
+    } catch (err) {
+      setImageError(
+        err instanceof ZoomFileError && err.message.startsWith('Missing')
+          ? t('zoom.missingAsset')
+          : t('drive.failed'),
+      );
+    } finally {
+      setDriveBusy(false);
+    }
+  };
+
+  const handleListDriveFiles = async () => {
+    if (driveBusy) return;
+    setDriveBusy(true);
+    setImageError(null);
+    try {
+      const token = await getAccessToken();
+      const folderId = await ensureDriveFolder(token);
+      setDriveFiles(await listZoomFiles(token, folderId));
+    } catch {
+      setImageError(t('drive.failed'));
+    } finally {
+      setDriveBusy(false);
+    }
+  };
+
+  const handleOpenDriveFile = async (file: DriveFileInfo) => {
+    if (driveBusy) return;
+    setDriveBusy(true);
+    setImageError(null);
+    try {
+      const token = await getAccessToken();
+      const parsed = await importDeckFile(await downloadDriveFile(token, file.id));
+      await saveDeckSafe(useEditorStore.getState().deck);
+      await loadExternalDeck(parsed.deck, parsed.blobs);
+      saveDriveLink(parsed.deck.id, { fileId: file.id, name: file.name });
+    } catch (err) {
+      if (err instanceof RecipeError) setImageError(`${t('zoom.failed')} ${err.message}`);
+      else setImageError(err instanceof ZoomFileError ? t('zoom.invalidFile') : t('drive.failed'));
+    } finally {
+      setDriveBusy(false);
+    }
+  };
 
   const handleExportPdf = async () => {
     if (pdfBusy) return;
@@ -588,7 +668,7 @@ export function Editor() {
             ref={saveBtnRef}
             aria-haspopup="menu"
             aria-expanded={saveMenuOpen}
-            disabled={zoomBusy || pdfBusy || exporting}
+            disabled={zoomBusy || pdfBusy || exporting || driveBusy}
             onClick={() => {
               if (!saveMenuOpen) {
                 const rect = saveBtnRef.current?.getBoundingClientRect();
@@ -650,6 +730,20 @@ export function Editor() {
               >
                 {t('editor.exportOdp')}
               </button>
+              {driveConfigured && (
+                <button
+                  type="button"
+                  role="menuitem"
+                  className="zt-save-menu-item"
+                  disabled={driveBusy}
+                  onClick={() => {
+                    setSaveMenuOpen(false);
+                    void handleSaveToDrive();
+                  }}
+                >
+                  {t('editor.saveToDrive')}
+                </button>
+              )}
             </div>,
             document.body,
           )}
@@ -659,6 +753,37 @@ export function Editor() {
       {recentOpen && (
         <div className="zt-recent-panel">
           <div className="zt-recent-heading">{t('editor.recentDecks')}</div>
+          {driveConfigured && (
+            <>
+              <button
+                type="button"
+                className="zt-recent-item"
+                disabled={driveBusy}
+                onClick={() => void handleListDriveFiles()}
+              >
+                <span className="zt-recent-title">{t('drive.openFromDrive')}</span>
+              </button>
+              {driveFiles &&
+                (driveFiles.length ? (
+                  driveFiles.map((file) => (
+                    <button
+                      key={file.id}
+                      type="button"
+                      className="zt-recent-item"
+                      disabled={driveBusy}
+                      onClick={() => void handleOpenDriveFile(file)}
+                    >
+                      <span className="zt-recent-title">{file.name}</span>
+                      <span className="zt-recent-meta">
+                        {file.modifiedTime ? new Date(file.modifiedTime).toLocaleString('en-US') : ''}
+                      </span>
+                    </button>
+                  ))
+                ) : (
+                  <div className="zt-recent-empty">{t('drive.noFiles')}</div>
+                ))}
+            </>
+          )}
           {recents.length ? (
             recents.map((stored) => (
               <button
@@ -740,6 +865,11 @@ export function Editor() {
           {imageError && (
             <div className="zt-image-error" role="alert">
               {imageError}
+            </div>
+          )}
+          {notice && (
+            <div className="zt-drive-notice" role="status">
+              {notice}
             </div>
           )}
         </main>

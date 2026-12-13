@@ -6,6 +6,10 @@ test('editor loads and the current deck exports to ODP with expected structure',
   await page.goto('/');
   await expect(page.locator('.zt-brand')).toContainText('ZOOMthing');
   await expect(page.locator('[data-slide-ready="true"]').first()).toBeAttached();
+  // Without VITE_GOOGLE_CLIENT_ID there is no Drive entry anywhere.
+  await page.getByRole('button', { name: 'Save', exact: true }).click();
+  await expect(page.getByRole('menuitem', { name: 'Google Drive' })).toHaveCount(0);
+  await page.keyboard.press('Escape');
 
   const editable = page.locator('.zt-stage .zt-editable').first();
   await editable.click();

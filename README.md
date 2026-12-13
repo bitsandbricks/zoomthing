@@ -51,7 +51,9 @@ that share the same image at different zooms animates the zoom itself.
 ## Saving and sharing
 
 - **Save / Open** — your deck as a `.zoom` file: one portable file with the
-  deck and its (automatically optimized) images inside.
+  deck and its (automatically optimized) images inside. Optionally, save and
+  open decks directly in a `ZOOMthing` folder in your Google Drive (see
+  [`docs/drive-setup.md`](docs/drive-setup.md)).
 - **PDF** — a faithful print/PDF export, one 16:9 page per slide, with
   selectable text.
 - **ODP** — an editable export that imports cleanly into Google Slides.

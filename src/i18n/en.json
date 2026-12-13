@@ -33,12 +33,19 @@
     "slides": "slides",
     "present": "Present",
     "exportZoom": ".zoom",
+    "saveToDrive": "Google Drive",
     "exportPdf": "PDF",
     "pdfFailed": "Could not generate the PDF."
   },
   "odp": {
     "failed": "Could not generate the ODP file.",
     "reduced": "Exported at reduced image resolution to fit the Google Slides size limit."
+  },
+  "drive": {
+    "openFromDrive": "Open from Google Drive…",
+    "saved": "Saved to Google Drive.",
+    "failed": "Could not access Google Drive.",
+    "noFiles": "No .zoom files in the ZOOMthing folder yet."
   },
   "zoom": {
     "invalidFile": "That file is not a valid .zoom deck.",
