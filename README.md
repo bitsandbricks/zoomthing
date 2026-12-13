@@ -1,6 +1,6 @@
 # ZOOMthing
 
-> Slides that look designed — without designing them.
+> Slides that look designed - without designing them.
 
 ZOOMthing is a local slide editor with a simple promise: pick a template, add
 your words and images, and get bold, minimal slides that look right instantly.
@@ -13,7 +13,7 @@ local: your decks live on your device, with no account and no cloud.
   three typographic voices produce striking slides from plain content.
 - **Images are the centerpiece.** Drop a photo in, zoom and pan it
   non-destructively, check the whole picture in *Fit* mode, or apply a
-  black-and-white / duotone treatment and a caption — all without ever
+  black-and-white / duotone treatment and a caption - all without ever
   modifying the original file.
 - **It helps you write.** Paste a list and it becomes one slide per item.
   Text that overflows offers to split the slide at a sentence end.
@@ -36,11 +36,11 @@ local: your decks live on your device, with no account and no cloud.
 ## Making a deck
 
 1. Click **`+`** (or press `Alt+N`) to add a slide and choose its template.
-2. Click any text and type. Sizes auto-fit — you only write.
+2. Click any text and type. Sizes auto-fit - you only write.
 3. Drag images onto a slide, paste them with `Ctrl+V`, or click an empty
    image area to choose a file (JPEG, PNG, WebP, SVG). Hover an image for
    **Zoom**, **Replace**, **Fit**, **Filter** and **Caption**.
-4. Switch theme and voice from the top bar — the whole deck restyles at once.
+4. Switch theme and voice from the top bar - the whole deck restyles at once.
 5. Copy and paste whole slides with `Ctrl+C` / `Ctrl+V`. Everything autosaves
    locally; **Recent** lists your decks.
 
@@ -50,19 +50,19 @@ that share the same image at different zooms animates the zoom itself.
 
 ## Saving and sharing
 
-- **Save / Open** — your deck as a `.zoom` file: one portable file with the
+- **Save / Open** - your deck as a `.zoom` file: one portable file with the
   deck and its (automatically optimized) images inside. Optionally, save and
   open decks directly in a `ZOOMthing` folder in your Google Drive (see
   [`docs/drive-setup.md`](docs/drive-setup.md)).
-- **PDF** — a faithful print/PDF export, one 16:9 page per slide, with
+- **PDF** - a faithful print/PDF export, one 16:9 page per slide, with
   selectable text.
-- **ODP** — an editable export that imports cleanly into Google Slides.
+- **ODP** - an editable export that imports cleanly into Google Slides.
 
 ## Let an AI build your deck
 
 You can also skip the editor: ask a language model to make you a deck, save
 its answer as a zip with a `slides.json` and the images it references, and
-drop the zip onto ZOOMthing. That's it — the app builds the deck for you.
+drop the zip onto ZOOMthing. That's it - the app builds the deck for you.
 
 ```json
 {
@@ -77,7 +77,7 @@ drop the zip onto ZOOMthing. That's it — the app builds the deck for you.
 }
 ```
 
-The full recipe format — templates, fields and writing tips — is documented
+The full recipe format - templates, fields and writing tips - is documented
 in [`docs/llm.md`](docs/llm.md).
 
 ## Keyboard shortcuts
