@@ -57,3 +57,15 @@ exactly as before (fully local).
 
 Nothing leaves your browser except the Drive requests you trigger and the
 static app files themselves. The OAuth token is kept only in memory.
+
+## Troubleshooting
+
+- **No Drive UI anywhere**: `VITE_GOOGLE_CLIENT_ID` must be present **at build
+  time** (Vite bakes it into the bundle; a runtime-only variable does nothing
+  for a static deploy). Set it in the host's build environment, redeploy
+  (bypassing the build cache if needed), and restart `npm run dev` locally
+  after creating/editing `.env.local`. Quick check: search the deployed JS
+  bundle for `apps.googleusercontent.com` — the Client ID is public.
+- **Sign-in popup complains about origin**: add the exact origin
+  (`https://your-domain.example`, `http://localhost:5173`) to the OAuth
+  client's *Authorized JavaScript origins* in Google Cloud.
