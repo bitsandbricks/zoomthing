@@ -753,8 +753,32 @@ export function Editor() {
       {recentOpen && (
         <div className="zt-recent-panel">
           <div className="zt-recent-heading">{t('editor.recentDecks')}</div>
+          <div className="zt-recent-section">{t('editor.onThisDevice')}</div>
+          {recents.length ? (
+            recents.map((stored) => (
+              <button
+                key={stored.id}
+                type="button"
+                className="zt-recent-item"
+                onClick={() => void handleOpenRecent(stored)}
+              >
+                <span className="zt-recent-title">
+                  {stored.deck.title?.trim() || t('editor.untitledDeck')}
+                  {getDriveLink(stored.id) && (
+                    <span className="zt-drive-badge">{t('drive.badge')}</span>
+                  )}
+                </span>
+                <span className="zt-recent-meta">
+                  {`${stored.deck.slides?.length ?? 0} ${t('editor.slides')} · ${new Date(stored.updatedAt).toLocaleString('en-US')}`}
+                </span>
+              </button>
+            ))
+          ) : (
+            <div className="zt-recent-empty">{t('editor.recentEmpty')}</div>
+          )}
           {driveConfigured && (
             <>
+              <div className="zt-recent-section zt-recent-section-drive">{t('editor.googleDrive')}</div>
               <button
                 type="button"
                 className="zt-recent-item"
@@ -783,23 +807,6 @@ export function Editor() {
                   <div className="zt-recent-empty">{t('drive.noFiles')}</div>
                 ))}
             </>
-          )}
-          {recents.length ? (
-            recents.map((stored) => (
-              <button
-                key={stored.id}
-                type="button"
-                className="zt-recent-item"
-                onClick={() => void handleOpenRecent(stored)}
-              >
-                <span className="zt-recent-title">{stored.deck.title?.trim() || t('editor.untitledDeck')}</span>
-                <span className="zt-recent-meta">
-                  {`${stored.deck.slides?.length ?? 0} ${t('editor.slides')} · ${new Date(stored.updatedAt).toLocaleString('en-US')}`}
-                </span>
-              </button>
-            ))
-          ) : (
-            <div className="zt-recent-empty">{t('editor.recentEmpty')}</div>
           )}
         </div>
       )}

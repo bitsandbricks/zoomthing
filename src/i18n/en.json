@@ -24,6 +24,8 @@
     "textOverflow": "Text doesn't fit",
     "splitSlide": "Split slide",
     "recentDecks": "Recent",
+    "onThisDevice": "On this device",
+    "googleDrive": "Google Drive",
     "recentEmpty": "No recent decks yet.",
     "untitledDeck": "Untitled deck",
     "openZoom": "Open",
@@ -42,6 +44,7 @@
     "reduced": "Exported at reduced image resolution to fit the Google Slides size limit."
   },
   "drive": {
+    "badge": "Drive",
     "openFromDrive": "Open from Google Drive…",
     "saved": "Saved to Google Drive.",
     "failed": "Could not access Google Drive.",
